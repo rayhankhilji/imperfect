@@ -156,22 +156,32 @@ export async function runStudio(run: Run) {
   const R = run as any as { ctx: DurableObjectState; env: Env };
   const input = (await R.ctx.storage.get<any>("input"))!;
   const t0 = (await R.ctx.storage.get<number>("t0")) ?? Date.now();
+  const c = new Ctx(run, R.env, input, t0);
   if (await R.ctx.storage.get("started")) {
-    // the DO restarted mid-run: say so instead of leaving a frozen canvas
-    const st = await R.ctx.storage.get<any>("state");
-    if (st && st.status === "running") {
-      st.status = "error";
-      st.error = "The run was interrupted. Fork it to continue.";
-      await R.ctx.storage.put("state", st);
-      await run.emit({ t: Math.round((Date.now() - t0) / 100) / 10, type: "run", status: "error", error: st.error } as any);
+    // the DO restarted mid-run (a crash or a deploy): resume from the last finished step instead of dying
+    const st = await R.ctx.storage.get<StudioState>("state");
+    if (!st || st.status !== "running") return;
+    const tries = ((await R.ctx.storage.get<number>("resumes")) ?? 0) + 1;
+    await R.ctx.storage.put("resumes", tries);
+    c.state = st;
+    if (tries > 2) {
+      c.state.status = "error";
+      c.state.error = "The run was interrupted twice. Fork it to continue.";
+      await c.save();
+      await c.emit({ type: "run", status: "error", error: c.state.error });
+      return;
     }
-    return;
+    await c.say("director", "Picking up where we left off.");
+    return finish(c, () => resume(c));
   }
   await R.ctx.storage.put("started", true);
-  const c = new Ctx(run, R.env, input, t0);
   await node(c, { status: "running" });
+  return finish(c, () => studio(c));
+}
+
+async function finish(c: Ctx, work: () => Promise<void>) {
   try {
-    await studio(c);
+    await work();
     c.state.status = "done";
     await c.stage("Done", 100);
     await c.emit({ type: "run", status: "done" });
@@ -185,6 +195,18 @@ export async function runStudio(run: Run) {
     await c.emit({ type: "run", status: "error", error: c.state.error });
     await node(c, { status: "error" });
   }
+}
+
+/** continue a run from what its saved state already holds */
+async function resume(c: Ctx) {
+  if (c.state.input.parent && !c.state.direction) {
+    const p = await loadParent(c);
+    if (p) return forkStudio(c, p);
+  }
+  const company = c.state.company ?? (await research(c));
+  const dirs = c.state.directions.length ? c.state.directions : await direct(c, company);
+  const d = c.state.direction ?? (await choose(c, dirs));
+  await build(c, company, d, { logo: !c.state.logo, images: !c.state.gens.length });
 }
 
 /** branch tree bookkeeping in KV: node/<id> → {root,...}; tree/<root>/<id> → node */
