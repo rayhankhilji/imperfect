@@ -29,12 +29,13 @@ export function colours(state: BrandState): Record<PaletteColour["role"], string
 }
 
 /** "inter-tight" | "Inter Tight" | "inter_tight" -> "Inter Tight" */
+const CASING: Record<string, string> = { jetbrains: "JetBrains", ibm: "IBM", dm: "DM", "ia": "iA", pt: "PT", ubuntu: "Ubuntu" };
 export function googleFontName(id: string): string {
   return id
     .replace(/[-_]+/g, " ")
     .trim()
     .split(/\s+/)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((w) => CASING[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1))
     .join(" ");
 }
 const nextFontIdent = (name: string) => name.replace(/\s+/g, "_");

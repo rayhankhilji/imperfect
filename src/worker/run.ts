@@ -23,6 +23,10 @@ export class Run extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now() + 10);
       return Response.json({ ok: true });
     }
+    if (url.pathname === "/state") {
+      const st = await this.ctx.storage.get("state");
+      return st ? Response.json(st) : new Response("not found", { status: 404 });
+    }
     if (url.pathname === "/log") {
       return Response.json(this.all());
     }

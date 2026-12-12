@@ -1,10 +1,13 @@
 import type { Env } from "./env";
 export { Run } from "./run";
+import { handleMcp } from "./mcp/server";
 
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(req.url);
     const p = url.pathname;
+
+    if (p === "/mcp" || p === "/api/mcp") return handleMcp(req, env, ctx);
 
     // POST /api/runs  {link, mode, board?} -> {runId}
     if (p === "/api/runs" && req.method === "POST") {
