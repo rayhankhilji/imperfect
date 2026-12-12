@@ -8,6 +8,8 @@
   "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }],
   "ai": { "binding": "AI" },
+  "routes": [{ "pattern": "app.imperfect.my", "custom_domain": true }],
+  "vars": { "PUBLIC_ORIGIN": "https://app.imperfect.my" },
   "kv_namespaces": [{ "binding": "KV", "id": "d905d040bbb94623becd5a21a2eb4ec0" }],
   "limits": { "cpu_ms": 300000 },
   "observability": { "enabled": true }

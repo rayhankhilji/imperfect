@@ -77,7 +77,7 @@ export function Landing() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[640px]" style={{ background: "radial-gradient(60% 60% at 50% 0%, rgba(232,68,28,.16), transparent 70%)" }} />
         <div className="relative mx-auto max-w-[1100px] px-6 pb-14 pt-20 text-center">
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] py-1 pl-1.5 pr-3 text-[12px] text-white/70">
-            <span className="flex items-center gap-1 rounded-full bg-[#E8441C] px-2 py-0.5 text-[10.5px] font-semibold text-white">NEW</span>
+            <span className="flex items-center gap-1 rounded-full bg-[#2D3BF5] px-2 py-0.5 text-[10.5px] font-semibold text-white">NEW</span>
             Brand identities for startups, made by agents you can watch
           </motion.div>
           <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="mt-7 font-display text-[clamp(52px,9.2vw,116px)] font-medium leading-[0.96] tracking-[-0.045em]">
@@ -133,7 +133,7 @@ export function Landing() {
                     Speak to the Director
                   </button>
                 </div>
-                <button onClick={() => build()} disabled={busy} className="flex h-10 items-center gap-2 rounded-[10px] bg-[#E8441C] px-5 text-[14px] font-semibold text-white transition hover:bg-[#F2542C] disabled:opacity-60">
+                <button onClick={() => build()} disabled={busy} className="flex h-10 items-center gap-2 rounded-[10px] bg-[#2D3BF5] px-5 text-[14px] font-semibold text-white transition hover:bg-[#F2542C] disabled:opacity-60">
                   {busy ? "Starting…" : "Build identity"}
                   <span aria-hidden>→</span>
                 </button>

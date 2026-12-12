@@ -1,6 +1,15 @@
 @import "tailwindcss";
 
 /* Imperfect's own identity (landing) + a pro-tool dark UI (run page) */
+@font-face{font-family:"Imperfect Grotesk";src:url(https://imperfect.my/fonts/ImperfectGrotesk-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Imperfect Grotesk";src:url(https://imperfect.my/fonts/ImperfectGrotesk-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Imperfect Grotesk";src:url(https://imperfect.my/fonts/ImperfectGrotesk-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Imperfect Display";src:url(https://imperfect.my/fonts/ImperfectGroteskDisplay-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Imperfect Display";src:url(https://imperfect.my/fonts/ImperfectGroteskDisplay-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Imperfect Display";src:url(https://imperfect.my/fonts/ImperfectGroteskDisplay-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Imperfect Mono";src:url(https://imperfect.my/fonts/IBMPlexMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Imperfect Mono";src:url(https://imperfect.my/fonts/IBMPlexMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+
 @font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-400.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-500.ttf); font-weight: 500; font-display: swap; }
 @font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-600.ttf); font-weight: 600; font-display: swap; }
@@ -13,10 +22,10 @@
 
 @theme {
   --color-ink: #17171A;
-  --color-paper: #F6F4EF;
-  --color-paper-2: #FBFAF7;
+  --color-paper: #EBEAE6;
+  --color-paper-2: #FBFBF9;
   --color-fog: #C8C4BB;
-  --color-accent: #E8441C;
+  --color-accent: #2D3BF5;
   --color-hair: rgba(20, 20, 20, 0.14);
   /* app chrome */
   --color-canvas: #1E1E1E;
@@ -27,11 +36,11 @@
   --color-txt: #EDEDED;
   --color-dim: #9B9B9B;
   --color-dimmer: #6C6C6C;
-  --color-sel: #0D99FF;
-  --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-ui: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-sel: #2D3BF5;
+  --font-display: "Imperfect Display", "Imperfect Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Imperfect Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-ui: "Imperfect Grotesk", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Imperfect Mono", "JetBrains Mono", ui-monospace, monospace;
 }
 
 html, body, #root { height: 100%; }
@@ -39,7 +48,7 @@ body { background: var(--color-paper); color: var(--color-ink); font-family: var
 
 .ui { font-family: var(--font-ui); font-size: 12px; line-height: 16px; color: var(--color-txt); letter-spacing: -0.003em; }
 .ui button { font-family: inherit; }
-.ui ::selection { background: rgba(13,153,255,.4); }
+.ui ::selection { background: rgba(45,59,245,.4); }
 
 .canvas-bg {
   background-color: var(--color-canvas);

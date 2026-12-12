@@ -29,12 +29,12 @@ function Frame({ card, children, pad = true, verdict, className = "", outline, o
       animate={{ opacity: 1, scale: 1 }}
       transition={{ type: "spring", stiffness: 220, damping: 26 }}
     >
-      <div className="font-ui pointer-events-none absolute -top-[18px] left-0 hidden whitespace-nowrap text-[10px] text-[#0D99FF] group-hover:block" style={{ transform: "scale(var(--inv,1))", transformOrigin: "0 100%" }}>
+      <div className="font-ui pointer-events-none absolute -top-[18px] left-0 hidden whitespace-nowrap text-[10px] text-[#2D3BF5] group-hover:block" style={{ transform: "scale(var(--inv,1))", transformOrigin: "0 100%" }}>
         {card.data?.name || card.data?.title || card.kind} <span className="opacity-60">{card.w}×{card.h}</span>
       </div>
       <motion.div
-        className={`relative h-full w-full overflow-hidden rounded-[4px] bg-white text-[#17171A] shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition-shadow group-hover:shadow-[0_0_0_1px_#0D99FF] ${pad ? "p-5" : ""} ${className}`}
-        style={outline ? { boxShadow: "0 0 0 2px #0D99FF" } : undefined}
+        className={`relative h-full w-full overflow-hidden rounded-[4px] bg-white text-[#17171A] shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition-shadow group-hover:shadow-[0_0_0_1px_#2D3BF5] ${pad ? "p-5" : ""} ${className}`}
+        style={outline ? { boxShadow: "0 0 0 2px #2D3BF5" } : undefined}
         animate={{ opacity: killed ? 0.55 : 1 }}
         transition={{ duration: 0.5, delay: killed ? 0.4 : 0 }}
       >
@@ -295,7 +295,7 @@ function BriefCard({ card }: { card: Card }) {
         </div>
         <div>
           <Label>Never</Label>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[#E8441C]">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[#2D3BF5]">
             {(d.never ?? []).slice(0, 6).map((m: string) => (
               <span key={m} className="line-through decoration-1">
                 {m}
@@ -606,7 +606,7 @@ function DirectionCard({ card }: { card: Card }) {
         <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
           <div className="flex items-center justify-between">
             <Label>Direction {String((d.index ?? 0) + 1).padStart(2, "0")}</Label>
-            {chosen && <span className="font-ui flex items-center gap-1 rounded-full bg-[#0D99FF] px-2 py-[2px] text-[10px] font-medium text-white">✓ Chosen</span>}
+            {chosen && <span className="font-ui flex items-center gap-1 rounded-full bg-[#2D3BF5] px-2 py-[2px] text-[10px] font-medium text-white">✓ Chosen</span>}
           </div>
           <div className="mt-1.5 font-display text-[30px] font-semibold leading-[1.05] tracking-[-0.025em]">{d.name}</div>
           <div className="mt-2 font-ui text-[13px] leading-[1.4] text-black/80">{d.idea}</div>
@@ -634,7 +634,7 @@ function DirectionCard({ card }: { card: Card }) {
                   setPicked(true);
                   act.choose?.(d.index ?? 0);
                 }}
-                className="font-ui rounded-[5px] bg-[#0D99FF] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#0A87E0]"
+                className="font-ui rounded-[5px] bg-[#2D3BF5] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#0A87E0]"
               >
                 Choose
               </button>
@@ -811,7 +811,7 @@ function ChatCard({ card }: { card: Card }) {
   const d = card.data;
   const me = d.from === "user";
   return (
-    <Frame card={card} className={me ? "!bg-[#0D99FF]" : ""}>
+    <Frame card={card} className={me ? "!bg-[#2D3BF5]" : ""}>
       <div className={me ? "text-white" : ""}>
       <Label className={me ? "!text-white/70" : ""}>{me ? "You" : "Art Director"}</Label>
       <div className="mt-1.5 font-ui text-[13px] leading-snug">{d.text}</div>
