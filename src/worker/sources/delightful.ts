@@ -133,10 +133,13 @@ export async function searchReferences(env: Env, query: string, limit = 6): Prom
     const out: { id: string; title: string; note: string }[] = [];
     // ids look like `slug-with-dashes-ab12` inside backticks or parentheses
     for (const block of t.split(/\n(?=\s*\d+[.)]\s)/)) {
-      const id = block.match(/`([a-z0-9][a-z0-9-]{6,})`/)?.[1] ?? block.match(/\(([a-z0-9][a-z0-9-]{6,})\)/)?.[1];
+      // "1. hola-coffee-pouches-6d67 · Hola Coffee · print/applications · ...\n   Note: ..."
+      const head = block.match(/^\s*\d+[.)]\s+([a-z0-9][a-z0-9-]{6,})\s+·\s+([^·\n]+)/);
+      const id = head?.[1] ?? block.match(/`([a-z0-9][a-z0-9-]{6,})`/)?.[1] ?? block.match(/\(([a-z0-9][a-z0-9-]{6,})\)/)?.[1];
       if (!id) continue;
-      const title = block.replace(/^\s*\d+[.)]\s*/, "").split(/\s[—(·`]|\n/)[0].replace(/\*\*/g, "").trim();
-      out.push({ id, title: title.slice(0, 60), note: block.split("\n").slice(1).join(" ").trim().slice(0, 300) });
+      const title = head?.[2]?.trim() ?? block.replace(/^\s*\d+[.)]\s*/, "").split(/\s[—(·`]|\n/)[0].replace(/\*\*/g, "").trim();
+      const note = block.match(/Note:\s*([^\n]+)/)?.[1] ?? block.split("\n").slice(1).join(" ");
+      out.push({ id, title: title.slice(0, 60), note: note.trim().slice(0, 300) });
       if (out.length >= limit) break;
     }
     return out;

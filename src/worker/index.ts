@@ -20,7 +20,7 @@ export default {
       const body = (await req.json()) as { link?: string; links?: string[]; brief?: string; mode?: string; parent?: string; note?: string; from?: string; uid?: string };
       const links = (body.links?.length ? body.links : body.link ? [body.link] : []).map(normLink).filter(Boolean).slice(0, 4);
       if (!links.length && !body.parent) return Response.json({ error: "Add at least one link." }, { status: 400 });
-      const runId = await startRun(env, { links, link: links[0], brief: body.brief?.slice(0, 4000), mode: body.mode ?? "fresh", parent: body.parent, note: body.note?.slice(0, 600), from: body.from, uid: body.uid?.slice(0, 64) });
+      const runId = await startRun(env, { links, link: links[0], brief: body.brief?.slice(0, 4000), mode: body.mode ?? "fresh", parent: body.parent, note: body.note?.slice(0, 600), from: body.from, uid: (await accountOf(req)) ?? body.uid?.slice(0, 64) });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
     }
 
@@ -42,7 +42,7 @@ export default {
       const body = (await req.json()) as { note: string; from?: string; uid?: string };
       const st = (await (await env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/state")).json().catch(() => null)) as any;
       const links = st?.links ?? (st?.input?.link ? [st.input.link] : []);
-      const runId = await startRun(env, { links, link: links[0], mode: "fresh", parent: ch[1], note: (body.note ?? "").slice(0, 600), from: body.from, uid: body.uid?.slice(0, 64) ?? st?.input?.uid });
+      const runId = await startRun(env, { links, link: links[0], mode: "fresh", parent: ch[1], note: (body.note ?? "").slice(0, 600), from: body.from, uid: (await accountOf(req)) ?? body.uid?.slice(0, 64) ?? st?.input?.uid });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
     }
     if (ch && ch[2] === "tree") {
@@ -56,7 +56,7 @@ export default {
 
     // GET /api/projects?uid= -> this browser's projects, newest first, each with its branch tree + cover
     if (p === "/api/projects" && req.method === "GET") {
-      const uid = url.searchParams.get("uid") ?? "";
+      const uid = (await accountOf(req)) ?? url.searchParams.get("uid") ?? "";
       if (!validUid(uid)) return Response.json({ projects: [] });
       const ls = await env.KV.list({ prefix: `proj/${uid}/`, limit: 60 });
       const entries = (await Promise.all(ls.keys.map((k) => env.KV.get(k.name, "json")))).filter(Boolean) as any[];
@@ -140,4 +140,13 @@ async function startRun(env: Env, input: Record<string, unknown>): Promise<strin
 
 function validUid(u: string): boolean {
   return /^[a-z0-9-]{8,64}$/i.test(u);
+}
+
+/** Signed-in account (Cloudflare Access: Google or email one-time PIN) -> stable uid. Access verifies the login at the edge
+ *  and sets this header; without Access the browser id is used. */
+async function accountOf(req: Request): Promise<string | null> {
+  const email = req.headers.get("cf-access-authenticated-user-email");
+  if (!email) return null;
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase())));
+  return "acct-" + [...h.slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
