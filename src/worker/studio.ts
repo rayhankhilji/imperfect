@@ -484,7 +484,7 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
     "director",
     { ...r0, w: 3 * 420 + 64 },
     ask<{ directions: Direction[]; recommended: number; why: string; notes: string[]; refNotes: { id: string; take: string }[] }>(c.env, {
-      effort: "high",
+      effort: "medium",
       onThought: (l) => c.say("director", l),
       maxTokens: 40000,
       system: [
