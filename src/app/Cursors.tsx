@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { AGENTS, type Card } from "../shared/types";
-import type { CursorState } from "./reduce";
+import type { Card } from "../shared/types";
+import { identity, type CursorState } from "./reduce";
+import { lum } from "./cards";
 
 const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const QUIET_MS = 1200; // no event for this long: start working around the last card
 const IDLE_MS = 45000; // no event for this long: the agent has gone idle
-const BUBBLE_MS = 6000;
+const BUBBLE_MS = 5000;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
@@ -17,7 +18,8 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
  * never freezes. Everything lives in board coordinates and is counter-scaled by --inv.
  */
 export function AgentCursor({ c, cards, running }: { c: CursorState; cards: Card[]; running: boolean }) {
-  const a = AGENTS[c.agent];
+  const a = identity(c.agent, c.who);
+  const ink = lum(a.colour) > 0.72 ? "#111" : "#fff"; // dark text on light colours
   const root = useRef<HTMLDivElement>(null);
   const live = useRef({ c, cards, running });
   live.current = { c, cards, running };
@@ -35,6 +37,7 @@ export function AgentCursor({ c, cards, running }: { c: CursorState; cards: Card
     const s = { x: c.x, y: c.y, vx: 0, vy: 0, tx: c.x, ty: c.y, mv: c.mv, next: 0, last: performance.now() };
     const el = root.current!;
     let raf = 0;
+    const ph = Math.random() * 20;
     const w = reduced ? 38 : 8.5; // spring angular frequency
     const loop = (ts: number) => {
       const L = live.current;
@@ -74,7 +77,10 @@ export function AgentCursor({ c, cards, running }: { c: CursorState; cards: Card
       s.vy += ay * dt;
       s.x += s.vx * dt;
       s.y += s.vy * dt;
-      el.style.transform = `translate3d(${s.x.toFixed(2)}px,${s.y.toFixed(2)}px,0)`;
+      const k = ts / 1000 + ph; // tiny always-on drift so a cursor is never perfectly still
+      const dx = reduced ? 0 : Math.sin(k * 0.9) * 2.2 + Math.sin(k * 2.1) * 0.8;
+      const dy = reduced ? 0 : Math.cos(k * 0.7) * 2.2 + Math.sin(k * 1.7) * 0.8;
+      el.style.transform = `translate3d(${(s.x + dx).toFixed(2)}px,${(s.y + dy).toFixed(2)}px,0)`;
       el.style.opacity = idle ? "0" : "1";
       raf = requestAnimationFrame(loop);
     };
@@ -109,21 +115,22 @@ export function AgentCursor({ c, cards, running }: { c: CursorState; cards: Card
       <div ref={root} className="pointer-events-none absolute left-0 top-0 z-50 transition-opacity duration-700" style={{ willChange: "transform" }}>
         <div style={{ transform: "scale(var(--inv, 1))", transformOrigin: "0 0" }}>
           {pulse > 0 && <span key={pulse} className="absolute -left-[7px] -top-[7px] h-[14px] w-[14px] rounded-full" style={{ border: `1.5px solid ${a.colour}`, animation: "pulse-ring .8s ease-out forwards" }} />}
-          <svg width="20" height="24" viewBox="0 0 20 24" className="absolute left-0 top-0 overflow-visible" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,.45))" }}>
-            <path d="M1.5 1.2 L1.5 17.4 L5.5 13.9 L8.3 20.4 L11 19.2 L8.2 12.9 L13.6 12.9 Z" fill={a.colour} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+          <svg width="16" height="22" viewBox="0 0 16 22" className="absolute left-0 top-0 overflow-visible" style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,.35))" }}>
+            <path d="M1 1 L1 17.2 L5.2 13.4 L8 20.2 L10.9 18.9 L8.1 12.2 L13.8 12.2 Z" fill={a.colour} stroke="#fff" strokeWidth="1.5" strokeLinejoin="round" />
           </svg>
-          <div className="absolute left-[13px] top-[17px] flex items-start gap-2">
-            <div className="font-ui whitespace-nowrap rounded-full px-2 py-[3px] text-[11px] font-medium leading-[14px] text-white shadow-[0_2px_8px_rgba(0,0,0,.4),0_0_0_1px_rgba(255,255,255,.18)]" style={{ background: a.colour }}>
+          <div className="absolute left-[11px] top-[17px] flex flex-col items-start gap-1">
+            <div className="font-ui whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-medium leading-[14px] shadow-[0_1px_3px_rgba(0,0,0,.3),0_2px_8px_rgba(0,0,0,.18)]" style={{ background: a.colour, color: ink }}>
               {a.name}
             </div>
             <AnimatePresence>
               {bubble && (
                 <motion.div
                   key={bubble}
-                  className="font-ui w-max max-w-[240px] rounded-[10px] rounded-tl-[3px] bg-white px-2.5 py-1.5 text-[11.5px] leading-[1.35] text-[#1b1b1b] shadow-[0_4px_16px_rgba(0,0,0,.35)]"
-                  initial={{ opacity: 0, x: -4, scale: 0.96 }}
-                  animate={{ opacity: 1, x: 0, scale: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0.4 } }}
+                  className="font-ui ml-1 w-max max-w-[220px] rounded-[10px] rounded-tl-[3px] bg-white/95 px-2.5 py-1.5 text-[11.5px] leading-[1.35] text-[#1b1b1b] shadow-[0_2px_10px_rgba(0,0,0,.3)]"
+                  style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+                  initial={{ opacity: 0, y: -3, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, transition: { duration: 0.5 } }}
                   transition={{ duration: 0.2 }}
                 >
                   {bubble}

@@ -20,7 +20,7 @@ const GAP = 32;
 
 export const ZONES: ZoneDef[] = (() => {
   const defs: Omit<ZoneDef, "x" | "y" | "h" | "index">[] = [
-    { id: "research", title: "Research", w: 3 * 360 + 2 * GAP, cell: { w: 360, h: 260 }, cols: 3 },
+    { id: "research", title: "Research", w: 4 * 360 + 3 * GAP, cell: { w: 360, h: 260 }, cols: 4 },
     { id: "directions", title: "Directions", w: 3 * 420 + 2 * GAP, cell: { w: 420, h: 560 }, cols: 3 },
     { id: "marks", title: "Logo", w: 4 * 260 + 3 * GAP, cell: { w: 260, h: 300 }, cols: 4 },
     { id: "type", title: "Type", w: 760, cell: { w: 760, h: 300 }, cols: 1 },
@@ -46,9 +46,29 @@ export function zone(id: ZoneId): ZoneDef {
   return ZONES.find((z) => z.id === id)!;
 }
 
-/** Rect for slot i in a zone. span lets a card take several columns. */
+/** Height of the first row of the research zone: it holds the wide company brief. */
+const RESEARCH_ROW0 = 500;
+
+/**
+ * Rect for slot i in a zone. span lets a card take several columns.
+ * Research zone (4 columns): slot 0 is the company brief (2 columns wide, taller); slots 1..5 fill the remaining
+ * cells (right of the brief, then row 2); slots 6, 7, 8 (personas) always land on their own third row.
+ */
 export function slot(id: ZoneId, i: number, opts: { span?: number; h?: number } = {}) {
   const z = zone(id);
+  if (id === "research") {
+    const big = i === 0;
+    const j = big ? 0 : i <= 5 ? i + 1 : i + 2; // virtual cell index in the 4-col grid (cell 1 is covered by the brief)
+    const col = j % z.cols;
+    const row = Math.floor(j / z.cols);
+    const span = big ? 2 : Math.min(opts.span ?? 1, z.cols - col);
+    return {
+      x: z.x + col * (z.cell.w + GAP),
+      y: z.y + 72 + (row === 0 ? 0 : RESEARCH_ROW0 + GAP + (row - 1) * (z.cell.h + GAP)),
+      w: span * z.cell.w + (span - 1) * GAP,
+      h: big ? Math.max(opts.h ?? 0, RESEARCH_ROW0) : opts.h ?? z.cell.h,
+    };
+  }
   const col = i % z.cols;
   const row = Math.floor(i / z.cols);
   const span = Math.min(opts.span ?? 1, z.cols - col);

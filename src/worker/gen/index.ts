@@ -87,17 +87,33 @@ export async function vectorizeLogo(env: Env, image: Uint8Array | string): Promi
   }
 }
 
-export async function symbolCandidates(
-  env: Env,
-  prompts: string[],
-): Promise<{ prompt: string; png: Uint8Array; svg: string | null; model: string }[]> {
-  const out = await Promise.all(
+/** Text -> native SVG symbol via recraft v4.1 (one solid colour on white), normalised to a 240 currentColor viewBox. */
+async function vectorSymbol(env: Env, prompt: string): Promise<string | null> {
+  try {
+    const out = await falRun<{ images?: { url: string }[] }>(
+      env.FAL_KEY,
+      "fal-ai/recraft/v4.1/text-to-vector",
+      { prompt, image_size: "square_hd", colors: [{ r: 20, g: 20, b: 20 }], background_color: { r: 255, g: 255, b: 255 } },
+      { timeoutMs: 120_000 },
+    );
+    const u = out.images?.[0]?.url;
+    if (!u) return null;
+    const r = await fetch(u);
+    return r.ok ? normalizeLogoSvg(await r.text()) : null;
+  } catch (e) {
+    console.warn(`[gen] vectorSymbol failed: ${(e as Error).message}`);
+    return null;
+  }
+}
+
+/** One result per prompt, same order (null when both routes fail): vector first, raster+vectorise as the fallback. */
+export async function symbolCandidates(env: Env, prompts: string[]): Promise<{ prompt: string; svg: string | null; model: string }[]> {
+  return Promise.all(
     prompts.map(async (prompt) => {
-      const [g] = await generate(env, "symbol", prompt, { aspect: "1:1", n: 1 });
-      if (!g) return null;
-      const svg = await vectorizeLogo(env, g.bytes);
-      return { prompt, png: g.bytes, svg, model: g.model };
+      const svg = await vectorSymbol(env, prompt);
+      if (svg) return { prompt, svg, model: "recraft-v4.1-vector" };
+      const [g] = await generate(env, "symbol", `${prompt} Flat solid black shape on a pure white background, centred, no text.`, { aspect: "1:1", n: 1 }).catch(() => []);
+      return { prompt, svg: g ? await vectorizeLogo(env, g.bytes) : null, model: g?.model ?? "none" };
     }),
   );
-  return out.filter((x): x is NonNullable<typeof x> => !!x);
 }

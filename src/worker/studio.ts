@@ -3,17 +3,16 @@
 import type { Run } from "./run";
 import type { Env } from "./env";
 import type { AgentId, BrandState, Card, CompanyCard, ZoneId } from "../shared/types";
-import type { Comp, CompAssets, Direction, GenImage, StudioColour, TasteRef } from "../shared/studio";
+import type { Comp, CompAssets, Direction, GenImage, Persona, StudioColour, TasteRef } from "../shared/studio";
 import { at, slot } from "../shared/layout";
 import { contrast, ensureContrast } from "../shared/colour";
 import { FONTS, getFont } from "../shared/fonts";
 import { ask, imageBlock, S, source } from "./agents/claude";
-import { rules, BANNED } from "./agents/rules";
+import { BANNED } from "./agents/rules";
 import { gatherSource } from "./sources/research";
 import * as delightful from "./sources/delightful";
 import { screenshot } from "./sources/screenshot";
-import { pickRefs, studioRefs, TASTE_RULES } from "./taste/library";
-import { OWNER_TASTE, PORTRAYING, IMAGERY_RULES, ANTI_DEFAULTS, CRITIQUE_RUBRIC, IMAGE_LOOP, PROMPT_PATTERNS } from "./agents/studio-rules";
+import { pickRefs } from "./taste/library";
 import { generate, symbolCandidates, PROMPT_GUIDE } from "./gen";
 import { renderComp, COMP_GUIDE } from "./compose";
 import { sanitizeSvg } from "./render/sanitize";
@@ -24,6 +23,15 @@ import { decode, resize, encodePng } from "./photo/treat";
 import jpeg from "jpeg-js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** One pixel-heavy job at a time per isolate. Several runs can share one isolate's 128 MB,
+ *  so decoding and rendering are queued here instead of happening all at once. */
+let lane: Promise<unknown> = Promise.resolve();
+function heavy<T>(fn: () => T | Promise<T>): Promise<T> {
+  const next = lane.then(fn, fn);
+  lane = next.catch(() => {});
+  return next;
+}
 type Rect = { x: number; y: number; w: number; h: number };
 
 type StudioState = BrandState & {
@@ -36,6 +44,8 @@ type StudioState = BrandState & {
   logo?: { svg: string; name: string; wordmarkSvg: string };
   gens: GenImage[];
   comps: { id: string; name: string; url: string; spec: Comp }[];
+  personas?: Persona[];
+  profile?: string;
 };
 
 export class Ctx {
@@ -105,6 +115,16 @@ export class Ctx {
       return await p;
     } finally {
       live = false;
+    }
+  }
+  /** a persona (ICP judge) shown as a guest cursor with a name tag */
+  async guest(p: Persona, r: Rect, text?: string) {
+    const agent = `guest:${p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 24)}`;
+    const who = { name: `${p.name}, ${p.age}`, colour: p.colour, role: `${p.role} · ${p.city}` };
+    await this.emit({ type: "move", agent, who, x: Math.round(r.x + r.w * (0.25 + Math.random() * 0.5)), y: Math.round(r.y + r.h * (0.25 + Math.random() * 0.5)) });
+    if (text) {
+      await sleep(400);
+      await this.emit({ type: "think", agent, who, text: text.slice(0, 140) });
     }
   }
   async place(agent: AgentId, zone: ZoneId, id: string, kind: Card["kind"], r: Rect, data: any) {
@@ -238,6 +258,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
     peers: { name: string; url: string }[];
     tasteTags: string[];
     searchQuery: string;
+    personas: Omit<Persona, "colour">[];
   };
   const out = await c.busy(
     "researcher",
@@ -251,8 +272,8 @@ async function research(c: Ctx): Promise<CompanyCard> {
         "peers: 4 real companies in the same niche or adjacent with strong, well-known brands, with homepage URLs. The team will screenshot them to see what the niche already looks like, so the new identity can stand apart.",
         "tasteTags: 4-6 tags for the kind of identity work this company deserves, chosen from: bold-colour, saturated, pastel, muted, monochrome, single-accent, type-led, big-type, custom-type, serif, grotesk, illustration, line-art, painterly, hand-drawn, 3d, character, mascot, gradient, photography, landscape, sky, abstract, dither, pixel, halftone, collage, crafted, retro, editorial, playful, minimal, geometric, technical, warm, dark, light, consumer, devtools, ai, fintech, infra, productivity, ui-in-brand, case-study, plus colour words (blue, green, orange, pink, purple, yellow, red).",
         "searchQuery: a short query for a design-reference library to find identities in this space.",
+        "personas: 3 believable people from this company's real audience who will judge the work (the ideal customer profile). Each: first name, age, city, role, 2-3 real companies with brands they admire (the best-performing brands in or near this field), and notices: one sentence on what makes them trust or ignore a brand. Make them different from each other (age, place, taste).",
         "taglineCandidates: only exact short phrases that appear in the sources (verbatim).",
-        rules("truth", "words"),
       ].join("\n\n"),
       content: [
         ...(shotImgs[0] ? [{ type: "text" as const, text: "Screenshot of the first link:" }, imageBlock(shotImgs[0])] : []),
@@ -269,6 +290,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
         peers: S.arr(S.obj({ name: S.str(), url: S.str() })),
         tasteTags: S.arr(S.str()),
         searchQuery: S.str(),
+        personas: S.arr(S.obj({ name: S.str(), age: S.num(), city: S.str(), role: S.str(), loves: S.arr(S.str()), notices: S.str() }), "exactly 3"),
       }),
     }),
   );
@@ -285,12 +307,19 @@ async function research(c: Ctx): Promise<CompanyCard> {
     niche: out.niche,
   };
   c.state.company = company;
+  const tags = ["#F24E1E", "#A259FF", "#1ABCFE", "#0ACF83", "#FFC700", "#FF7262"];
+  c.state.personas = (out.personas ?? []).slice(0, 3).map((p, i) => ({ ...p, age: Math.round(p.age), colour: tags[(i * 2 + 1) % tags.length] }));
+  for (const [i, p] of c.state.personas.entries()) {
+    const r = slot("research", 6 + i);
+    await c.place("researcher", "research", `persona-${i}`, "persona", r, p);
+    await c.guest(p, r, p.notices);
+  }
   await c.place("researcher", "research", "company", "company", cardRect, company);
   await c.say("researcher", `${out.niche}. Screenshotting ${out.peers.map((p) => p.name).join(", ")} to see what the space looks like.`);
 
   // peers (what the niche already looks like) ∥ taste references (the bar)
   const peerShots = (async () => {
-    const res = await Promise.all(out.peers.slice(0, 4).map((p) => screenshot(c.env, p.url).catch(() => null)));
+    const res = await Promise.all(out.peers.slice(0, 3).map((p) => screenshot(c.env, p.url).catch(() => null)));
     let i = 0;
     for (const [k, s] of res.entries()) {
       if (!s) continue;
@@ -302,7 +331,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
     }
   })();
   const taste = (async () => {
-    const refs: TasteRef[] = pickRefs(out.tasteTags, 6, await studioRefs(c.env.KV));
+    const refs: TasteRef[] = pickRefs(out.tasteTags, 6);
     if (c.env.DELIGHTFUL_KEY) {
       try {
         const found = await delightful.searchReferences(c.env, out.searchQuery, 4);
@@ -318,7 +347,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
     await c.go("director", slot("directions", 0), 200);
     await c.say("director", `Pulled ${c.state.taste.length} references to set the bar: ${c.state.taste.slice(0, 3).map((r) => r.title).join(", ")}…`);
     for (const [i, r] of c.state.taste.slice(0, 6).entries()) {
-      const rect = at("research", (i % 3) * (360 + 32), 2 * (260 + 32) + 40 + Math.floor(i / 3) * (260 + 32), 360, 260);
+      const rect = slot("research", 10 + i);
       await c.place("director", "research", `ref-${i}`, "shot", rect, { url: r.image, title: r.title, src: r.source, ref: true, moves: r.moves });
     }
   })();
@@ -340,7 +369,7 @@ async function imageOf(c: Ctx, url: string, max = 800): Promise<Uint8Array | nul
       bytes = new Uint8Array(a.data);
     } else if (url.startsWith("/")) bytes = new Uint8Array(await c.fetchAsset(url));
     else bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());
-    return thumb(bytes, max);
+    return await heavy(() => thumb(bytes, max));
   } catch {
     return null;
   }
@@ -361,7 +390,8 @@ const DIRECTION_SCHEMA = S.obj({
   name: S.str("1-3 words"),
   idea: S.str("one sentence: the idea behind it, rooted in something true about this company"),
   world: S.str("2-3 sentences: the visual world: materials, light, place, era, energy"),
-  palette: S.arr(S.obj({ name: S.str(), hex: S.str("#RRGGBB"), role: S.enum(["ink", "paper", "primary", "secondary", "accent", "support"]) }), "3-8 colours; exactly one ink and one paper"),
+  palette: S.arr(S.obj({ name: S.str(), hex: S.str("#RRGGBB") }), "4-7 colours, loudest first"),
+  grounds: S.arr(S.str("#RRGGBB"), "2-4 of the palette colours the pieces sit on as full backgrounds"),
   type: S.obj({ display: S.str("font id"), text: S.str("font id"), mono: S.str("font id"), weight: S.num(), feel: S.str() }),
   imagery: S.obj({ kind: S.enum(["landscape", "abstract", "material", "lifestyle", "product", "illustration", "mixed"]), recipe: S.str("the image world in plain words: what is in the pictures, the place, the colour that owns the frame, the light, the finish, where the calm space for the logo is") }),
   graphics: S.arr(S.str(), "4-8 concrete layering moves the Composer will use, each specific enough to draw"),
@@ -374,7 +404,8 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
   await c.stage("Directions", 18);
   const r0 = slot("directions", 0);
   await c.go("director", r0, 200);
-  await c.chat(`I've read ${company.name}. I'm drawing up three directions: one excellent and expected, two braver.`);
+  c.state.profile = await profileFor(c);
+  await c.chat(c.state.profile ? `I've read ${company.name}, and what I've learned about your taste: ${c.state.profile.slice(0, 220)}${c.state.profile.length > 220 ? "…" : ""}` : `I've read ${company.name}. I'm drawing up three directions: one right, one braver, one nobody in the niche would dare.`);
   const content: any[] = [];
   for (const s of c.state.shots.filter((s) => !s.peer).slice(0, 2)) {
     const img = await imageOf(c, s.url, 900);
@@ -393,6 +424,8 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
     text:
       `Company card:\n${JSON.stringify(company, null, 1)}` +
       (c.state.input.brief ? `\n\nThe client's brief from their conversation with you:\n${c.state.input.brief.slice(0, 3000)}` : "") +
+      (c.state.profile ? `\n\nClient taste profile (learned from their past decisions):\n${c.state.profile}` : "") +
+      (c.state.personas?.length ? `\n\nThe audience panel who will judge the work:\n${c.state.personas.map((p) => `${p.name}, ${p.age}, ${p.role} in ${p.city}; loves ${p.loves.join(", ")}; ${p.notices}`).join("\n")}` : "") +
       `\n\nFonts you may use (ids only):\n${FONT_LIST()}`,
   });
 
@@ -404,21 +437,13 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
       onThought: (l) => c.say("director", l),
       maxTokens: 40000,
       system: [
-        "You are the executive creative director of a world-class identity studio. You write the three routes your team will execute: they generate imagery with frontier image models (in plain-language asks, then rounds of fixes), vectorise a logo, and compose layered brand pieces in code (images under the real logo, type set big, colour fields, shapes).",
-        "Most image problems are brand problems: a better prompt does not save a weak idea. So first decide the FEELING, from who the audience is (a consumer product is friendly, fun and warm; a tool for experts is calm and exact). Then find one idea per route, rooted in something true and specific about this company. Warm before clever. No house style: every brand gets its own world.",
-        "Three routes a stranger could tell apart in five seconds. They are not a light/dark or bright/muted switch: each is its own world, with its own kind of imagery, its own colour idea and its own type voice. At least one route must speak the owner's language below.",
-        "Invent each route's image world from this company's own material: what it makes, where it comes from, the moment its customers use it, an object or ritual only it owns, a word in its name. Do not reach for a stock route. Studios fall back on the same three moves for every client (a saturated nature series, a crew of clay characters, an old painting under a texture); use at most ONE of those across the three routes, and only if it is the truest idea for this company. Other kinds of world exist: a soft-focus photographic colour field, a toy-scale model set, paper cut-outs, a single giant object in an odd place, engraved two-ink illustration, risograph comics, a map, a uniform, a typographic system that becomes the image, packaging as a world, a strange product in an impossible place. Route 3 should be the one nobody in the niche would dare to make, and still be right.",
-        "Colour: one colour idea used hard: one loud hue, a tonal partner and one accent, plus ink and paper. Name colours like a designer. Never neon on black, brutalist black and white, cold greys, bright red as the hero, or glassy purple gradients.",
-        "imagery.recipe: describe the image world in plain words a creative director would say to a photographer or illustrator: what is in the pictures, the place, the colour that owns the frame, the light, the finish, where the calm space for the logo is. No jargon: never 'cinematic', 'movie grade', 'film grain', '8k', 'medium format', 'editorial', 'premium'. Grain and film looks are not a default. Never drab still lifes of ordinary objects (keyboards, desks, paper) with no point.",
-        "graphics: 4-8 moves the Composer can build: e.g. 'the white logo centred on a full-bleed saturated poppy field, tagline in one flat colour below', 'headline in a light high-contrast serif, huge and tight, over a blurred colour field', 'words set in pills', 'a giant cropped wordmark in the loud hue'.",
-        "The references are the bar for confidence and craft; borrow moves, never copy a brand. The peer screenshots show what the niche already looks like: stand apart from them (name the nearest neighbours in your head first).",
-        "Fonts only from the list (ids). The owner loves a light high-contrast serif for headlines with a clean grotesk or rounded sans for text and mono for labels; use it where it fits, not everywhere. If the client's brief asks for something, honour it.",
-        `Banned everywhere: ${BANNED.join(", ")}, glowing brains, robots, rockets, handshakes, generic blue tech waves, stock 3D blobs, people pointing at laptops.`,
-        "Recommend the route (index 0-2) that is most right for the audience; when two are equally right, the one closer to the owner's taste. Say why in one plain sentence.",
-        `The owner's taste (breaks ties and sets the mood; never a house style):\n${OWNER_TASTE}`,
-        `How to portray a brand:\n${PORTRAYING}`,
-        `Anti-defaults:\n${ANTI_DEFAULTS}`,
-        rules("words"),
+        "You are the creative director of a small, very good identity studio. Write three routes for this company that your team will make today: generated images, a vector symbol, and layered brand pieces composed in code (images under the real logo, big type, colour fields, shapes, code effects).",
+        "Start from who the audience is and what they should feel. Then find each route's idea in something true and specific about this company: what it makes, who it is for, a word in its name, a moment only it owns. Each route is its own world, with its own kind of imagery, its own colour and its own type voice; a stranger should tell them apart in five seconds. One is the clearly right answer; one is braver; one is the route nobody in this niche would dare and is still right.",
+        "Colour is a decision, not a formula: there is no required paper or ink. Pick a family of colours that belong together and be generous with them; the grounds are the colours whole pieces sit on, and they can be any colour. Stand apart from the peers' colours.",
+        "imagery.recipe: say what the pictures are in plain words, the way you'd brief an artist: the subject or form, how real or unreal it is, the colour that owns the frame, the finish. Fewer, bigger ideas beat detailed scene lists. Leave calm space for the logo.",
+        "graphics: 4-8 layering moves the Composer can build, each concrete enough to draw.",
+        "The references show the level of craft to reach; the peers show what to avoid looking like. Fonts by id from the list. If the client said what they want, that wins.",
+        "If there is a client taste profile, it is what this client has chosen and rejected before: lean towards it, and use the braver route to test one new thing.",
       ].join("\n\n"),
       content,
       schema: S.obj({ directions: S.arr(DIRECTION_SCHEMA, "exactly 3"), recommended: S.num(), why: S.str("one plain sentence") }),
@@ -433,7 +458,12 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
     await c.place("director", "directions", `dir-${i}`, "direction", r, { ...d, index: i });
     await sleep(500);
   }
-  await c.chat(`Three directions are on the board. I'd go with ${String.fromCharCode(65 + c.state.chosen)}, “${dirs[c.state.chosen].name}”: ${out.why} Pick one in the next 25 seconds, or I'll go ahead with mine.`);
+  const votes = await panelVote(c, company, dirs).catch(() => null);
+  if (votes) c.state.chosen = votes.winner;
+  const L = (i: number) => String.fromCharCode(65 + i);
+  await c.chat(
+    `Three directions are on the board. ${votes ? `The audience panel voted ${votes.tally}. ` : ""}I'd go with ${L(c.state.chosen)}, “${dirs[c.state.chosen].name}”${votes ? "" : `: ${out.why}`}. Pick one in the next 25 seconds, or we go with ${L(c.state.chosen)}.`,
+  );
   await c.save();
   return dirs;
 }
@@ -446,12 +476,22 @@ function fixDirection(d: Direction): Direction {
   if (!ids.has(d.type.mono) || getFont(d.type.mono)?.category !== "mono") d.type.mono = byCat("mono");
   const f = getFont(d.type.display)!;
   d.type.weight = f.weights.reduce((a, b) => (Math.abs(b - d.type.weight) < Math.abs(a - d.type.weight) ? b : a));
-  d.palette = d.palette.filter((x) => /^#[0-9a-f]{6}$/i.test(x.hex)).map((x) => ({ ...x, hex: x.hex.toUpperCase() }));
-  if (!d.palette.some((x) => x.role === "ink")) d.palette.unshift({ name: "Ink", hex: "#141414", role: "ink" });
-  if (!d.palette.some((x) => x.role === "paper")) d.palette.splice(1, 0, { name: "Paper", hex: "#F5F3EE", role: "paper" });
-  const ink = d.palette.find((x) => x.role === "ink")!,
-    paper = d.palette.find((x) => x.role === "paper")!;
-  ink.hex = ensureContrast(ink.hex, paper.hex, 10);
+  d.palette = d.palette.filter((x) => /^#[0-9a-f]{6}$/i.test(x.hex)).map((x) => ({ name: x.name, hex: x.hex.toUpperCase() }) as StudioColour);
+  if (d.palette.length < 2) d.palette.push({ name: "Ink", hex: "#16181D" } as StudioColour, { name: "Light", hex: "#F7F7F5" } as StudioColour);
+  const hexes = d.palette.map((x) => x.hex);
+  d.grounds = (d.grounds ?? []).map((h) => h.toUpperCase()).filter((h) => hexes.includes(h));
+  if (!d.grounds.length) d.grounds = [d.palette[0].hex];
+  // roles are derived from the colours, never injected: ink = darkest, paper = first ground, primary/accent = the loudest others
+  const L = (h: string) => contrast(h, "#000000");
+  const sat = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    return Math.max(r, g, b) - Math.min(r, g, b);
+  };
+  const ink = [...d.palette].sort((a, b) => L(a.hex) - L(b.hex))[0];
+  const paper = d.palette.find((x) => x.hex === d.grounds![0] && x !== ink) ?? [...d.palette].sort((a, b) => L(b.hex) - L(a.hex))[0];
+  const loud = d.palette.filter((x) => x !== ink && x !== paper).sort((a, b) => sat(b.hex) - sat(a.hex));
+  for (const x of d.palette) x.role = x === ink ? "ink" : x === paper ? "paper" : x === loud[0] ? "primary" : x === loud[1] ? "accent" : "secondary";
+  if (contrast(ink.hex, paper.hex) < 4.5) ink.hex = ensureContrast(ink.hex, paper.hex, 4.5);
   return d;
 }
 
@@ -471,6 +511,9 @@ async function choose(c: Ctx, dirs: Direction[]): Promise<Direction> {
   c.state.chosen = i;
   const d = dirs[i];
   c.state.direction = d;
+  learn(c, picked !== undefined
+    ? `Picked direction “${d.name}” (${d.idea}; colours ${d.palette.map((x) => x.name).join(", ")}; imagery: ${d.imagery.recipe.slice(0, 160)}) over ${dirs.filter((_, k) => k !== i).map((x) => `“${x.name}” (${x.idea})`).join(" and ")}.`
+    : "").catch(() => {});
   if (picked !== undefined) await c.chat(`${String.fromCharCode(65 + i)}, “${d.name}”. Good. Building it now.`);
   else await c.chat(`Going with ${String.fromCharCode(65 + i)}, “${d.name}”. You can fork any piece later.`);
   for (const [k] of dirs.entries()) await c.update("director", `dir-${k}`, { ...dirs[k], index: k, chosen: k === i });
@@ -548,10 +591,9 @@ async function logo(c: Ctx, company: CompanyCard, d: Direction): Promise<{ svg: 
       effort: "low",
       onThought: (l) => c.say("mark", l),
       system: [
-        "You are the Mark Designer at a world-class identity studio. You brief an image model to draw logo symbol candidates; each result is vectorised into a real SVG, so it must be a clean, flat, single-colour silhouette.",
-        "Write 4 prompts, each a DIFFERENT interpretation of the direction's logo idea: e.g. one built from the initial letter, one abstract geometric, one from a specific object or gesture tied to the idea, one using negative space. Each must be simple enough to read at 16px, distinctive enough to own, and not resemble any famous logo.",
-        `How to write for the symbol model:\n${PROMPT_GUIDE.symbol}`,
-        "Every prompt ends with: flat solid black shape on a pure white background, centred, no text, no letters unless the concept is a letterform, no gradients, no shadows, no outlines of a container, no mockup.",
+        "You are the Mark Designer at a very good identity studio. You brief a vector model that draws logo symbols as real SVG in one solid colour.",
+        "Write 4 prompts, each a different take on the direction's logo idea: e.g. one from the initial letter, one from a specific object or gesture tied to the idea, one using negative space, one bold abstract form. Each symbol must read at 16px, be ownable, have character (a little wit or warmth beats sterile geometry), and not resemble a famous logo.",
+        "Each prompt: 1-3 plain sentences: 'A logo symbol for <company, what it does>: <the form and the idea>. Bold, simple, flat, one solid colour, centred, generous margin, no text.'",
         `Never: ${BANNED.join(", ")}, letters inside circles, generic hexagons or cubes, swooshes.`,
       ].join("\n\n"),
       content: `Company: ${company.name}: ${company.oneLiner}\nDirection: ${JSON.stringify({ name: d.name, idea: d.idea, world: d.world, logoIdea: d.logoIdea, graphics: d.graphics })}`,
@@ -560,7 +602,7 @@ async function logo(c: Ctx, company: CompanyCard, d: Direction): Promise<{ svg: 
   );
   const cands = p.candidates.slice(0, 4);
   for (const [i, k] of cands.entries()) await c.update("mark", `m${i + 1}`, { developing: true, name: k.name });
-  await c.say("mark", "4 symbols drawing in parallel, then vectorising each to SVG");
+  await c.say("mark", "4 symbols drawing as real vectors");
   const res = await c.busy("mark", { ...r0, w: 4 * 260 + 96 }, symbolCandidates(c.env, cands.map((k) => k.prompt)).catch(() => []));
   const ink = d.palette.find((x) => x.role === "ink")!.hex,
     paper = d.palette.find((x) => x.role === "paper")!.hex;
@@ -570,7 +612,7 @@ async function logo(c: Ctx, company: CompanyCard, d: Direction): Promise<{ svg: 
     const svg = x.svg ? sanitizeSvg(x.svg) : "";
     if (!svg) {
       await c.update("mark", `m${i + 1}`, { developing: false, name: cands[i]?.name ?? "candidate", killed: true });
-      await c.verdict(`m${i + 1}`, false, "Did not vectorise cleanly.");
+      await c.verdict(`m${i + 1}`, false, "Did not draw.");
       continue;
     }
     ok.push({ i, svg, name: cands[i]?.name ?? `m${i + 1}` });
@@ -647,156 +689,96 @@ async function testSheet(svg: string, p: { ink: string; paper: string; accent: s
 
 const ASPECTS = ["1:1", "4:3", "3:4", "16:9", "9:16", "3:2", "2:3"] as const;
 
-const IMAGE_SYSTEM = () =>
-  [
-    "You are the image lead at a world-class identity studio. You brief frontier image models the way the studio's owner does: a short plain ask in a few paragraphs, like a creative director talking to a photographer or illustrator, then rounds of blunt fixes. What the image says about the brand matters most; prompt wording least.",
-    "Every image is raw material for the brand's pieces: the real logo and type are placed on top in code. So each image needs calm space designed in where the logo or headline will sit, and nothing in it may compete with them.",
-    "The ask: say what to make and what is happening, the world, the colour that owns the frame, the light, the finish, and end with one or two sentences of hard constraints (aspect, where the empty space is, no text, no logos). No labelled lines, no parameter lists, no hex codes, no 'cinematic', 'movie grade', '8k', 'medium format', 'film grain', 'editorial', 'premium', 'award-winning'. Grain is not a default.",
-    "Beautiful and specific beats moody and generic: saturated scenes, a single hue owning most of the frame, soft painterly finish, blurred photographic colour, characters with warmth, worlds that are a little unreal. Never drab still lifes of ordinary objects with no point.",
-    `How the owner writes asks (copy the shape, not the content):\n${PROMPT_PATTERNS}`,
-    `Imagery rules:\n${IMAGERY_RULES}`,
-    `The owner's taste:\n${OWNER_TASTE}`,
-  ].join("\n\n");
+const IMAGE_SYSTEM = [
+  "You brief frontier image models for a brand. The images are raw material: the real logo and type go on top in code, so each needs calm space and nothing that competes with them.",
+  "Write each ask in under 60 plain words, the way an art director talks to an artist: the form or subject, how real or unreal it is, the colour that owns the frame, the finish. Abstraction, blur, invented places and odd scale are all allowed. One strong visual idea per image; no lists of props, no scene inventories, no camera or lens talk, no 'cinematic', no hex codes. End with the aspect and where the empty space is, and 'no text'.",
+  "The five images are one family by colour and finish, and different in kind: for example a full-bleed colour field or texture, a single striking object or form, a wide calm backdrop for product UI, a close detail, and one surprising piece. Not one theme repeated five times.",
+].join("\n\n");
 
 async function images(c: Ctx, company: CompanyCard, d: Direction): Promise<GenImage[]> {
   await sleep(1500);
   const r0 = slot("images", 0);
   const area = { ...r0, w: 3 * 420 + 64, h: 2 * 300 + 32 };
   await c.go("photo", r0, 200);
-  await c.say("photo", `What the images must say first, then one key image, then the series off it.`);
+  await c.say("photo", "Five images, one family, five different kinds.");
   const jobs = Object.keys(PROMPT_GUIDE).filter((j) => j !== "symbol" && j !== "icon");
-  // 1 · plan: the key image and four variants that share its grammar
+  type Ask = { job: GenImage["job"]; aspect: (typeof ASPECTS)[number]; use: string; ask: string };
   const plan = await c.busy(
     "photo",
     area,
-    ask<{ says: string; key: { job: GenImage["job"]; aspect: (typeof ASPECTS)[number]; ask: string }; variants: { job: GenImage["job"]; aspect: (typeof ASPECTS)[number]; use: string; ask: string }[] }>(c.env, {
-      effort: "medium",
+    ask<{ says: string; images: Ask[] }>(c.env, {
+      effort: "low",
       onThought: (l) => c.say("photo", l),
-      system: IMAGE_SYSTEM(),
-      content: `Company: ${company.name}: ${company.oneLiner}\nAudience: ${company.audience}\nRoute: ${JSON.stringify({ name: d.name, idea: d.idea, world: d.world, imagery: d.imagery, palette: d.palette.map((p) => `${p.name} (${p.role})`), graphics: d.graphics, never: d.never })}\n\nWrite: (1) says: one or two sentences on what these images tell the audience about the brand that only this brand could show. (2) key: the ask for the key image, the one the whole series is built from (usually the hero the logo sits on, 16:9 or 3:2). (3) variants: four asks that will be made WITH THE APPROVED KEY IMAGE ATTACHED, each starting from what to keep (the same world, finish, light and colour treatment) and then what changes (subject, colour that owns the frame, framing, aspect) so the series feels like one family with range: e.g. a square, a portrait, a wide calm backdrop for product UI, and a close detail.`,
-      schema: S.obj({
-        says: S.str(),
-        key: S.obj({ job: S.enum(jobs), aspect: S.enum([...ASPECTS]), ask: S.str() }),
-        variants: S.arr(S.obj({ job: S.enum(jobs), aspect: S.enum([...ASPECTS]), use: S.str("a few words"), ask: S.str() }), "exactly 4"),
-      }),
+      system: IMAGE_SYSTEM,
+      content: `Company: ${company.name}: ${company.oneLiner}\nAudience: ${company.audience}\nRoute: ${JSON.stringify({ name: d.name, idea: d.idea, world: d.world, imagery: d.imagery, colours: d.palette.map((p) => p.name), grounds: d.grounds })}${c.state.profile ? `\nClient taste profile: ${c.state.profile}` : ""}\n\nsays: one sentence on what these images tell the audience. images: exactly 5 asks; the first is the hero the logo sits on (16:9 or 3:2).`,
+      schema: S.obj({ says: S.str(), images: S.arr(S.obj({ job: S.enum(jobs), aspect: S.enum([...ASPECTS]), use: S.str("a few words"), ask: S.str() }), "exactly 5") }),
     }),
   );
   await c.say("photo", plan.says);
-  const gens: GenImage[] = [];
+  const asks = plan.images.slice(0, 5);
   const store = async (id: string, g: { bytes: Uint8Array; model: string; w: number; h: number }, prompt: string, job: GenImage["job"]) => {
     const ext = g.bytes[0] === 0xff ? "jpg" : "png";
     const url = await c.put(`gen/${id}-${Date.now() % 100000}.${ext}`, g.bytes, ext === "jpg" ? "image/jpeg" : "image/png");
     return { id, job, model: g.model, prompt, url, w: g.w, h: g.h } as GenImage;
   };
-  const dataUri = (png: Uint8Array) => {
-    let b = "";
-    for (let i = 0; i < png.length; i += 0x8000) b += String.fromCharCode(...png.subarray(i, i + 0x8000));
-    return `data:image/${png[0] === 0xff ? "jpeg" : "png"};base64,${btoa(b)}`;
+  const make = async (k: number, a: Ask): Promise<GenImage | null> => {
+    const id = `g${k + 1}`;
+    try {
+      const [g] = await generate(c.env, a.job, a.ask, { aspect: a.aspect, n: 1 });
+      if (!g) throw new Error("no image");
+      const gi = await store(id, g, a.ask, a.job);
+      await c.go("photo", slot("images", k), 0);
+      await c.update("photo", id, { developing: false, url: gi.url, prompt: a.ask, model: g.model, job: a.job, use: a.use });
+      return gi;
+    } catch (e: any) {
+      await c.update("photo", id, { developing: false, failed: true, prompt: a.ask });
+      await c.say("photo", `${id} failed: ${String(e.message ?? e).slice(0, 60)}`);
+      return null;
+    }
   };
+  for (const [k, a] of asks.entries()) await c.place("photo", "images", `g${k + 1}`, "gen", slot("images", k), { developing: true, prompt: a.ask, job: a.job, use: a.use });
+  let gens = await c.busy("photo", area, Promise.all(asks.map((a, k) => make(k, a))));
 
-  // 2 · key image: two takes, the critic picks, then up to two rounds of blunt fixes
-  await c.place("photo", "images", "g1", "gen", r0, { developing: true, prompt: plan.key.ask, job: plan.key.job, use: "key image" });
-  const takes = await c.busy("photo", area, generate(c.env, plan.key.job, plan.key.ask, { aspect: plan.key.aspect, n: 2 }));
-  if (!takes.length) throw new Error("The key image failed to generate.");
-  let key = takes[0];
-  let keyPrompt = plan.key.ask;
-  for (let round = 1; round <= 3; round++) {
-    const cands = round === 1 ? takes : [key];
-    await c.go("critic", r0, 300);
-    await c.say("critic", round === 1 ? "Two takes of the key image. Which one, and what is wrong with it?" : `Round ${round}: looking again at full size.`);
+  // one look at the contact sheet; anything off gets one blunt fix and one more take
+  await c.go("critic", r0, 300);
+  await c.say("critic", "Contact sheet: is each one beautiful, on-brand and free of AI tells?");
+  try {
+    const thumbs = await Promise.all(gens.map((g) => (g ? imageOf(c, g.url, 640) : Promise.resolve(null))));
     const v = await c.busy(
       "critic",
-      r0,
-      ask<{ pick: number; done: boolean; wrong: string; fixes: string[] }>(c.env, {
-        effort: "medium",
-        onThought: (l) => c.say("critic", l),
-        system: [
-          "You are the studio's image critic, working the owner's loop: look at the image, name what is wrong bluntly, ask for a few numbered fixes. Done only when the checklist is clean and the 'what it must say' sentence is true of the picture.",
-          "Judge as the owner would: is it beautiful? Does it feel like this brand's world, warm and specific, or like generic AI imagery (glossy plastic, teal-and-orange, evenly sharp, drab objects, cliché)? Is there real calm space where the logo will sit? Any text, letters, fake UI, watermarks, extra fingers, broken anatomy?",
-          `The loop and checklist:\n${IMAGE_LOOP}`,
-          `Imagery rules:\n${IMAGERY_RULES}`,
-        ].join("\n\n"),
-        content: [
-          { type: "text", text: `Brand: ${company.name}. What the images must say: ${plan.says}\nThe ask was: ${keyPrompt}` },
-          ...cands.flatMap((t, i) => [{ type: "text" as const, text: `Take ${i}:` }, imageBlock(thumb(t.bytes, 1024))]),
-          { type: "text", text: "pick: index of the better take (0 if only one). done: true if it can ship as the key image. wrong: one blunt line. fixes: 1-3 short fix phrases in the owner's style (say what is wrong, then the fix), empty if done." },
-        ],
-        schema: S.obj({ pick: S.num(), done: S.bool(), wrong: S.str(), fixes: S.arr(S.str()) }),
+      area,
+      ask<{ frames: { id: string; ok: boolean; reason: string; ask: string }[] }>(c.env, {
+        effort: "low",
+        system: "You are the image critic. Reject an image if it looks like generic AI imagery (glossy plastic, teal-and-orange, evenly sharp stock, cliché), has text, letters, logos or fake UI, broken anatomy, leaves no calm space for the logo, or breaks the family's colour and finish. For each rejected image, reason: one blunt line, and ask: the rewritten ask (under 60 words) that fixes it. For good ones ask is empty.",
+        content: [{ type: "text", text: `What the images must say: ${plan.says}` }, ...gens.flatMap((g, i) => (g && thumbs[i] ? [{ type: "text" as const, text: `${g.id} (ask: ${g.prompt}):` }, imageBlock(thumbs[i]!)] : []))],
+        schema: S.obj({ frames: S.arr(S.obj({ id: S.str(), ok: S.bool(), reason: S.str(), ask: S.str() })) }),
       }),
     );
-    key = cands[Math.max(0, Math.min(cands.length - 1, Math.round(v.pick)))];
-    const shown = await store("g1", key, keyPrompt, plan.key.job);
-    await c.update("photo", "g1", { developing: false, url: shown.url, prompt: keyPrompt, model: key.model, job: plan.key.job, use: "key image", round });
-    if (v.done || round === 3 || !v.fixes.length) {
-      await c.verdict("g1", true, v.done ? `Key image approved. ${v.wrong}`.slice(0, 110) : `Shipping round ${round}. ${v.wrong}`.slice(0, 110));
-      gens.push(shown);
-      break;
+    const redo = v.frames.filter((f) => !f.ok && f.ask);
+    for (const f of v.frames) {
+      await c.go("critic", slot("images", Number(f.id.slice(1)) - 1), 250);
+      await c.verdict(f.id, f.ok, f.ok ? "Keeps." : f.reason.slice(0, 110));
     }
-    await c.verdict("g1", false, v.wrong.slice(0, 110));
-    const fix = `${v.wrong} ${v.fixes.map((f, i) => `${i + 1}. ${f}`).join(" ")} Keep everything else exactly as it is.`;
-    await c.go("photo", r0, 200);
-    await c.say("photo", `Fixing: ${v.fixes.join("; ")}`.slice(0, 140));
-    await c.update("photo", "g1", { developing: true, url: shown.url, prompt: fix, job: plan.key.job, use: "key image" });
-    const [next] = await c.busy("photo", r0, generate(c.env, plan.key.job, fix, { aspect: plan.key.aspect, n: 1, refs: [dataUri(thumb(key.bytes, 1280))] }));
-    if (!next) {
-      gens.push(shown);
-      await c.update("photo", "g1", { developing: false, url: shown.url });
-      break;
+    if (redo.length) {
+      await c.say("photo", `Retaking ${redo.map((f) => f.id).join(", ")}`);
+      const again = await c.busy(
+        "photo",
+        area,
+        Promise.all(redo.map((f) => {
+          const k = Number(f.id.slice(1)) - 1;
+          return asks[k] ? make(k, { ...asks[k], ask: f.ask }) : Promise.resolve(null);
+        })),
+      );
+      for (const [n, f] of redo.entries()) {
+        const k = Number(f.id.slice(1)) - 1;
+        if (again[n]) gens[k] = again[n];
+      }
     }
-    key = next;
-    keyPrompt = fix;
+  } catch (e) {
+    console.error("image critic", e);
   }
-
-  // 3 · the series, made with the approved key image attached
-  const keyRef = dataUri(thumb(key.bytes, 1280));
-  const vs = plan.variants.slice(0, 4);
-  for (const [i, im] of vs.entries()) {
-    const r = slot("images", i + 1);
-    await c.go("photo", r, 120);
-    await c.place("photo", "images", `g${i + 2}`, "gen", r, { developing: true, prompt: im.ask, job: im.job, use: im.use });
-  }
-  await c.say("photo", "Series: four variants made with the approved key image attached");
-  await c.busy(
-    "photo",
-    area,
-    Promise.all(
-      vs.map(async (im, i) => {
-        const id = `g${i + 2}`;
-        try {
-          const [g] = await generate(c.env, im.job, im.ask, { aspect: im.aspect, n: 1, refs: [keyRef] });
-          if (!g) throw new Error("no image");
-          const gi = await store(id, g, im.ask, im.job);
-          gens.push(gi);
-          await c.go("photo", slot("images", i + 1), 0);
-          await c.update("photo", id, { developing: false, url: gi.url, prompt: im.ask, model: g.model, job: im.job, use: im.use });
-        } catch (e: any) {
-          await c.update("photo", id, { developing: false, failed: true, prompt: im.ask });
-          await c.say("photo", `${id} failed: ${String(e.message ?? e).slice(0, 60)}`);
-        }
-      }),
-    ),
-  );
-  gens.sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
-  // 4 · the series on one contact sheet: drop anything that breaks the family
-  await c.go("critic", slot("images", 1), 300);
-  await c.say("critic", "Contact sheet: does each variant belong to the key image's family?");
-  try {
-    const thumbs = await Promise.all(gens.map((g) => imageOf(c, g.url, 512)));
-    const v = await ask<{ frames: { id: string; ok: boolean; reason: string }[] }>(c.env, {
-      effort: "low",
-      system: `You are the studio's image critic. g1 is the approved key image; the rest are variants made from it. Reject a variant only if it breaks the family (different finish or world), has text, letters, logos or fake UI, looks like generic AI imagery, or leaves no calm space for the logo. Reasons: one blunt line.\n\n${IMAGERY_RULES}`,
-      content: [{ type: "text", text: `What the images must say: ${plan.says}` }, ...gens.flatMap((g, i) => (thumbs[i] ? [{ type: "text" as const, text: `${g.id}:` }, imageBlock(thumbs[i]!)] : []))],
-      schema: S.obj({ frames: S.arr(S.obj({ id: S.str(), ok: S.bool(), reason: S.str() })) }),
-    });
-    const bad = new Set(v.frames.filter((f) => !f.ok && f.id !== "g1").map((f) => f.id));
-    for (const f of v.frames.filter((f) => bad.has(f.id))) {
-      await c.go("critic", slot("images", Number(f.id.slice(1)) - 1), 300);
-      await c.verdict(f.id, false, f.reason);
-    }
-    c.state.gens = gens.filter((g) => !bad.has(g.id));
-  } catch {
-    c.state.gens = gens;
-  }
+  c.state.gens = gens.filter((g): g is GenImage => !!g);
+  if (!c.state.gens.length) throw new Error("No images generated.");
   await c.save();
   return c.state.gens;
 }
@@ -860,7 +842,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     const full = await imageOf(c, g.url, 1600);
     if (!full) continue;
     imgs[g.id] = full;
-    content.push({ type: "text", text: `Image ${g.id} (${g.job}, ${g.w}×${g.h}):` }, imageBlock(thumb(full, 512)));
+    content.push({ type: "text", text: `Image ${g.id} (${g.job}, ${g.w}×${g.h}):` }, imageBlock(await heavy(() => thumb(full, 512))));
   }
   const ink = d.palette.find((x) => x.role === "ink")!.hex,
     paper = d.palette.find((x) => x.role === "paper")!.hex;
@@ -875,7 +857,8 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     type: "text",
     text:
       `Company: ${company.name}\nDirection: ${JSON.stringify({ name: d.name, idea: d.idea, world: d.world, graphics: d.graphics, never: d.never })}\n` +
-      `Palette (use only these, plus #FFFFFF and #000000 if needed): ${d.palette.map((p) => `${p.name} ${p.hex} (${p.role})`).join(", ")}\n` +
+      `Palette (use only these, plus #FFFFFF and #000000 if needed): ${d.palette.map((p) => `${p.name} ${p.hex}`).join(", ")}\nGrounds (what whole pieces sit on): ${(d.grounds ?? []).join(", ")}\n` +
+      (c.state.profile ? `Client taste profile: ${c.state.profile}\n` : "") +
       `Fonts: display=${d.type.display} ${d.type.weight}, text=${d.type.text}, mono=${d.type.mono}\n` +
       `Approved copy (the only sentences you may set; you may also set the company name and single words from these): ${JSON.stringify(copy)}\n` +
       `Formats to make, in this order: ${FORMATS.map((f, i) => `c${i + 1} "${f.name}" ${f.w}×${f.h}`).join("; ")}.` +
@@ -883,15 +866,13 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
   });
   const system = [
     "You are the senior designer at a world-class identity studio who builds the identity's hero pieces. You compose in layers, in code: generated images (cropped, dithered, halftoned, duotoned), the real vector logo (usually white or ink on top of an image or a colour field), type set huge, rotated, cropped off the edge or boxed, bold shapes, colour fields, swatches, contact sheets, and occasionally collaborative cursors and selection frames as graphic devices.",
-    "Every piece needs one clear idea and a focal point, real layering (something sits over something), confident scale contrast, and generous, deliberate margins. Make choices an average template would never make. The six pieces must vary in layout and technique while clearly being one brand.",
-    "Let the images be beautiful. Most of the time the image is shown as it is, full bleed or large, with the logo and a short line in one flat colour on its calm area. Effects (dither, halftone, duotone, posterize, ascii) are a deliberate choice for one or two pieces at most, only where the route calls for them; grain is not a default. Short, witty, sentence-case headlines, big and tight.",
-    `The owner's taste (sets the mood):\n${OWNER_TASTE}`,
-    "Hard rules: only palette colours (plus pure white/black); only the approved copy, the company name, or single words taken from it; no eyebrow labels, no all-caps captions, no lorem ipsum, no fake numbers, no URLs; text over images must be legible (use a colour field, box or darker area); the logo appears in at least four pieces; never put the logo on a busy area of an image; keep important content 60px+ from edges unless it bleeds on purpose.",
+    "Every piece needs one idea and a focal point, real layering (something sits over something), big scale contrast and deliberate margins. Make choices a template never would. The six pieces vary in layout and technique and are clearly one brand.",
+    "Use the colour boldly: set pieces on the route's grounds (any palette colour, not just the light one), and let two or three palette colours meet in one piece when it helps. Let the images be beautiful: usually shown large, with the white or ink logo on their calm area. Effects (dither, halftone, duotone, ascii) are a decision for a piece or two, not a default.",
+    "Hard rules: only palette colours plus white/black; only the approved copy, the company name, or single words from it; no eyebrow labels, lorem ipsum, fake numbers or URLs; text over images must be legible; the logo appears in at least four pieces and never on a busy area; important content 60px+ from edges unless it bleeds on purpose.",
     "Coordinates are pixels in each comp's own size. Layers are bottom to top.",
     "Text may use only letters, digits and plain punctuation: no symbols such as ⌘ ⏎ → ✦ or emoji (the fonts do not have them). Draw a keycap or arrow with shapes instead.",
     "Output format: each layer has kind, x, y, w, h, rotate, opacity, and props: a JSON string holding every other field of that layer kind from the guide (src, effect, text, font, size, color, fill, shape, variant, box, frame, bleed, colors, label...).",
     COMP_GUIDE,
-    TASTE_RULES ? `House layout notes (the owner's taste above wins where they disagree):\n${TASTE_RULES}` : "",
   ].join("\n\n");
 
   const first = await c.busy(
@@ -911,27 +892,8 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
   await c.stage("Critic: compositions", 78);
   await c.go("critic", r0, 300);
   await c.say("critic", "Would a design director ship each of these today?");
-  const ref = await Promise.all(c.state.taste.slice(0, 3).map((r) => imageOf(c, r.image, 600)));
-  const crit = await c.busy(
-    "critic",
-    { ...r0, w: 3 * 520 + 64, h: 2 * 520 + 32 },
-    ask<{ pieces: { id: string; ship: boolean; fix: string }[] }>(c.env, {
-      effort: "medium",
-      onThought: (l) => c.say("critic", l),
-      system: [
-        "You are the studio's design director reviewing compositions before they go to the client. Compare them with the references: that is the bar.",
-        "ship=false if: anything is illegible or low-contrast; text collides with the logo or the edge by accident; it feels empty, cramped, generic or templated; the layering is timid; colours fight; the image treatment looks like a filter rather than a decision; it repeats another piece's layout.",
-        "fix: the exact change to make, in one or two concrete sentences (positions, sizes, colours, which layer). For pieces that ship, fix may suggest a small polish or be empty.",
-        `The owner's taste:\n${OWNER_TASTE}`,
-        `Rubric:\n${CRITIQUE_RUBRIC}`,
-      ].join("\n\n"),
-      content: [
-        ...ref.flatMap((img, i) => (img ? [{ type: "text" as const, text: `Reference ${i + 1}:` }, imageBlock(img)] : [])),
-        ...rendered.flatMap((r) => [{ type: "text" as const, text: `${r.id} "${r.name}":` }, imageBlock(thumb(r.png, 800))]),
-      ],
-      schema: S.obj({ pieces: S.arr(S.obj({ id: S.str(), ship: S.bool(), fix: S.str() })) }),
-    }),
-  );
+  await c.say("critic", "Showing the pieces to the audience panel.");
+  const crit = { pieces: await c.busy("critic", { ...r0, w: 3 * 520 + 64, h: 2 * 520 + 32 }, panelJudge(c, await Promise.all(rendered.map(async (r) => ({ ...r, png: await heavy(() => thumb(r.png, 800)) }))))) };
   const weak = crit.pieces.filter((p) => !p.ship && specs.some((s) => s.id === p.id)).slice(0, 4);
   for (const p of crit.pieces) {
     await c.go("critic", slot("comps", Number(p.id.slice(1)) - 1), 250);
@@ -950,7 +912,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
         system,
         content: [
           ...content,
-          ...rendered.filter((r) => weak.some((w) => w.id === r.id)).flatMap((r) => [{ type: "text" as const, text: `Your current ${r.id}:` }, imageBlock(thumb(r.png, 800))]),
+          ...(await Promise.all(rendered.filter((r) => weak.some((w) => w.id === r.id)).map(async (r) => [{ type: "text" as const, text: `Your current ${r.id}:` }, imageBlock(await heavy(() => thumb(r.png, 800)))]))).flat(),
           { type: "text", text: `Revise ONLY these pieces, keeping their id, name and size. Director's notes:\n${weak.map((w) => `${w.id}: ${w.fix}`).join("\n")}\n\nTheir current specs:\n${JSON.stringify(specs.filter((s) => weak.some((w) => w.id === s.id)))}` },
         ],
         schema: compSchema(),
@@ -973,7 +935,7 @@ async function renderAll(c: Ctx, specs: Comp[], assets: CompAssets, experiment: 
     const r = slot("comps", i);
     await c.go("composer", r, 150);
     try {
-      const res = await renderComp(s, assets, c.fetchAsset);
+      const res = await heavy(() => renderComp(s, assets, c.fetchAsset));
       const url = await c.put(`comps/${s.id}-v${experiment}.png`, res.png, "image/png");
       out.push({ id: s.id, name: s.name, url, png: res.png });
       await c.update("composer", s.id, { developing: false, url, name: s.name, spec: s, experiment });
@@ -1099,6 +1061,9 @@ async function forkStudio(c: Ctx, p: StudioState) {
   c.state.logo = p.logo;
   c.state.gens = p.gens ?? [];
   c.state.type = p.type;
+  c.state.personas = p.personas;
+  c.state.profile = await profileFor(c);
+  learn(c, `Asked for a change${from ? ` on the piece ${from}` : ""}: “${note.slice(0, 300)}”.`).catch(() => {});
   const d0 = p.direction ?? p.directions?.[p.chosen ?? 0];
   if (!p.company || !d0) throw new Error("The parent run has nothing to fork yet.");
   await c.go("director", slot("directions", 0), 200);
@@ -1147,4 +1112,91 @@ function hostOf(u: string) {
   } catch {
     return u;
   }
+}
+
+
+// ───────────────────────── Taste memory: the account and the project learn from every decision ─────────────────────────
+
+async function tasteKeys(c: Ctx): Promise<string[]> {
+  const n = (await c.env.KV.get(`node/${c.state.runId}`, "json")) as { root?: string } | null;
+  const keys = [`taste/p/${n?.root ?? c.state.runId}`];
+  const uid = String(c.state.input.uid ?? "");
+  if (/^[a-z0-9-]{8,64}$/i.test(uid)) keys.push(`taste/u/${uid}`);
+  return keys;
+}
+
+/** the learned profile: the project's own first, then the account's */
+async function profileFor(c: Ctx): Promise<string | undefined> {
+  const keys = await tasteKeys(c);
+  const ps = await Promise.all(keys.map((k) => c.env.KV.get(`${k}/profile`)));
+  const [proj, acct] = ps;
+  if (proj && acct && proj !== acct) return `${proj}\nAcross all their projects: ${acct}`;
+  return proj ?? acct ?? undefined;
+}
+
+/** append a decision to the project and account logs, then rewrite each profile from its log */
+async function learn(c: Ctx, entry: string) {
+  if (!entry) return;
+  for (const k of await tasteKeys(c)) {
+    const log = (((await c.env.KV.get(`${k}/log`, "json")) as { at: number; company?: string; entry: string }[]) ?? []).slice(-39);
+    log.push({ at: Date.now(), company: c.state.company?.name, entry });
+    await c.env.KV.put(`${k}/log`, JSON.stringify(log));
+    const r = await ask<{ profile: string }>(c.env, {
+      effort: "low",
+      system: "You keep a design studio's notes on one client's taste. From their decisions, write what they like and dislike in colour, imagery, type, layout and tone, in under 110 words of plain sentences. Only claim what the decisions show; say how many decisions support a pattern when it matters. Newer decisions count more.",
+      content: log.map((x) => `${new Date(x.at).toISOString().slice(0, 16)} ${x.company ?? ""}: ${x.entry}`).join("\n"),
+      schema: S.obj({ profile: S.str() }),
+    });
+    await c.env.KV.put(`${k}/profile`, r.profile);
+  }
+}
+
+// ───────────────────────── The audience panel ─────────────────────────
+
+async function panelVote(c: Ctx, company: CompanyCard, dirs: Direction[]) {
+  const ps = c.state.personas ?? [];
+  if (!ps.length) return null;
+  const v = await ask<{ votes: { name: string; pick: number; why: string }[] }>(c.env, {
+    effort: "low",
+    system: "You voice an audience panel. Each person reads three brand directions for a company they might buy from and picks the one that would make them trust and remember it, in their own voice: one short, specific sentence, no marketing words.",
+    content: `Company: ${company.name}: ${company.oneLiner}\n\nPanel:\n${ps.map((p) => `${p.name}, ${p.age}, ${p.role} in ${p.city}; loves ${p.loves.join(", ")}; ${p.notices}`).join("\n")}\n\nDirections:\n${dirs.map((d, i) => `${i}: “${d.name}”: ${d.idea} Imagery: ${d.imagery.recipe} Colours: ${d.palette.map((x) => x.name).join(", ")}.`).join("\n")}`,
+    schema: S.obj({ votes: S.arr(S.obj({ name: S.str(), pick: S.num("0-2"), why: S.str() })) }),
+  });
+  const count = [0, 0, 0];
+  for (const [k, p] of ps.entries()) {
+    const x = v.votes.find((y) => y.name.toLowerCase().startsWith(p.name.toLowerCase())) ?? v.votes[k];
+    if (!x) continue;
+    const pick = Math.max(0, Math.min(dirs.length - 1, Math.round(x.pick)));
+    count[pick]++;
+    await c.guest(p, slot("directions", pick), x.why);
+    await sleep(700);
+  }
+  const best = Math.max(...count);
+  const winner = count[c.state.chosen ?? 0] === best ? (c.state.chosen ?? 0) : count.indexOf(best);
+  return { winner, tally: count.map((n, i) => `${String.fromCharCode(65 + i)} ${n}`).join(", ") };
+}
+
+/** the audience panel looks at finished pieces: would each of them stop for it? */
+async function panelJudge(c: Ctx, pieces: { id: string; name: string; png: Uint8Array }[]) {
+  const ps = c.state.personas ?? [];
+  const v = await ask<{ pieces: { id: string; ship: boolean; fix: string; voices: { name: string; says: string }[] }[] }>(c.env, {
+    effort: "medium",
+    system: [
+      "You run a review of brand pieces with the client's audience panel and the studio's design director.",
+      "For each piece: each panel member says in one short sentence, in their own voice, whether it would make them stop and why. Then the design director decides ship=false if it is illegible, accidental, empty, cramped, generic, templated, or looks like AI slop, and writes fix: the exact change in one or two concrete sentences (positions, sizes, colours, which layer). Pieces that ship may get a small polish fix or none.",
+    ].join("\n\n"),
+    content: [
+      { type: "text", text: `Panel:\n${ps.map((p) => `${p.name}, ${p.age}, ${p.role} in ${p.city}; loves ${p.loves.join(", ")}`).join("\n") || "(no panel; director only)"}` },
+      ...pieces.flatMap((r) => [{ type: "text" as const, text: `${r.id} "${r.name}":` }, imageBlock(r.png)]),
+    ],
+    schema: S.obj({ pieces: S.arr(S.obj({ id: S.str(), ship: S.bool(), fix: S.str(), voices: S.arr(S.obj({ name: S.str(), says: S.str() })) })) }),
+  });
+  for (const x of v.pieces) {
+    const i = Number(x.id.slice(1)) - 1;
+    for (const said of x.voices.slice(0, 1)) {
+      const p = ps.find((q) => said.name.toLowerCase().startsWith(q.name.toLowerCase()));
+      if (p) await c.guest(p, slot("comps", i), said.says);
+    }
+  }
+  return v.pieces;
 }

@@ -1,6 +1,17 @@
 // Shared contract between the run engine (Durable Object), the canvas (React) and the MCP server.
 // Every run is an append-only list of RunEvent. The canvas is a pure function of that list.
 
+/** a stable anonymous id for this browser: the "account" whose taste Imperfect learns */
+export function browserId(): string {
+  const k = "imperfect.uid";
+  let v = localStorage.getItem(k);
+  if (!v) {
+    v = crypto.randomUUID();
+    localStorage.setItem(k, v);
+  }
+  return v;
+}
+
 export type AgentId =
   | "researcher"
   | "director"
@@ -12,6 +23,13 @@ export type AgentId =
   | "truth"
   | "producer"
   | "composer";
+
+export type GuestId = `guest:${string}`;
+export interface Who {
+  name: string;
+  colour: string;
+  role?: string;
+}
 
 export type ZoneId = "research" | "directions" | "marks" | "type" | "colour" | "images" | "comps" | "kit";
 
@@ -106,7 +124,7 @@ export interface KitAsset {
 
 export interface BrandState {
   runId: string;
-  input: { link: string; links?: string[]; brief?: string; mode: Mode; board?: string; parent?: string; note?: string; from?: string };
+  input: { link: string; links?: string[]; brief?: string; mode: Mode; board?: string; parent?: string; note?: string; from?: string; uid?: string };
   company?: CompanyCard;
   refs: Reference[];
   brief?: Brief;
@@ -140,7 +158,8 @@ export type CardKind =
   | "gen"
   | "logo"
   | "comp"
-  | "chat";
+  | "chat"
+  | "persona";
 
 export interface Card {
   id: string;
@@ -164,8 +183,8 @@ interface Base {
 export type RunEvent =
   | (Base & { type: "run"; status: "started" | "done" | "error"; input?: BrandState["input"]; error?: string })
   | (Base & { type: "stage"; stage: string; pct: number })
-  | (Base & { type: "move"; agent: AgentId; x: number; y: number })
-  | (Base & { type: "think"; agent: AgentId; text: string })
+  | (Base & { type: "move"; agent: AgentId | GuestId; who?: Who; x: number; y: number })
+  | (Base & { type: "think"; agent: AgentId | GuestId; who?: Who; text: string })
   | (Base & { type: "place"; agent: AgentId; card: Card })
   | (Base & { type: "update"; agent: AgentId; id: string; patch: Partial<Card> & { data?: any } })
   | (Base & { type: "verdict"; agent: "critic"; card: string; ok: boolean; reason: string })

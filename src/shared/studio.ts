@@ -95,7 +95,8 @@ export interface Direction {
   name: string; // 1-3 words
   idea: string; // one sentence: the idea, not the look
   world: string; // the visual world in 2-3 sentences: materials, light, place, era, energy
-  palette: StudioColour[]; // 3-8 colours, ink and paper included
+  palette: StudioColour[]; // 4-7 colours; roles are derived in code from the colours themselves
+  grounds?: string[]; // the palette colours pieces sit on as full backgrounds
   type: { display: string; text: string; mono: string; weight: number; feel: string }; // font ids
   imagery: { kind: "landscape" | "abstract" | "material" | "lifestyle" | "product" | "illustration" | "mixed"; recipe: string }; // recipe = the image prompt style
   graphics: string[]; // the graphic language: shapes, layering moves, effects, type moves (4-8 specific moves)
@@ -112,6 +113,17 @@ export interface GenImage {
   url: string; // /a/<runId>/gen/<id>.png
   w: number;
   h: number;
+}
+
+/** An ICP judge: a made-up person from the audience who loves the field's best brands. */
+export interface Persona {
+  name: string;
+  age: number;
+  city: string;
+  role: string;
+  loves: string[];
+  notices: string;
+  colour: string;
 }
 
 export interface TasteRef {

@@ -146,28 +146,78 @@ export function DrawSvg({ svg, grid, colour = "#141414", delay = 0 }: { svg: str
 
 function CompanyCard({ card }: { card: Card }) {
   const d = card.data;
+  const row = "grid grid-cols-[92px_1fr] gap-x-4 text-[14px] leading-snug";
   return (
-    <Frame card={card}>
+    <Frame card={card} className="!overflow-visible">
       <Label>Company · from the source</Label>
-      <div className="mt-3 font-display text-[40px] font-semibold leading-none tracking-[-0.02em]">{d.name}</div>
-      <div className="mt-3 max-w-[520px] text-[17px] leading-snug text-ink/80">{d.oneLiner}</div>
-      <div className="mt-5 grid grid-cols-[110px_1fr] gap-y-2 text-[13px]">
-        <Label className="pt-[2px]">For</Label>
-        <div>{d.audience}</div>
-        <Label className="pt-[2px]">Tone</Label>
-        <div>{(d.tone ?? []).join(" · ")}</div>
-        <Label className="pt-[2px]">Avoid</Label>
-        <div className="flex flex-wrap gap-x-4 gap-y-1">
-          {(d.competitors ?? []).map((c: any) => (
-            <span key={c.name} className="inline-flex items-center gap-1.5">
-              {(c.colours ?? []).slice(0, 2).map((h: string) => (
-                <span key={h} className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: h }} />
+      <div className="mt-2 font-display text-[40px] font-semibold leading-none tracking-[-0.02em]">{d.name}</div>
+      <div className="mt-3 text-[17px] leading-snug text-ink/80">{d.oneLiner}</div>
+      <div className="mt-4 space-y-2.5">
+        <div className={row}><Label className="pt-[3px]">For</Label><div>{d.audience}</div></div>
+        <div className={row}><Label className="pt-[3px]">Tone</Label><div>{(d.tone ?? []).join(" · ")}</div></div>
+        {(d.facts ?? []).length > 0 && (
+          <div className={row}>
+            <Label className="pt-[3px]">Facts</Label>
+            <ul className="space-y-1">
+              {d.facts.map((f: string, i: number) => (
+                <li key={i} className="relative pl-3 text-ink/85 before:absolute before:left-0 before:top-[8px] before:h-1 before:w-1 before:rounded-full before:bg-ink/40">{f}</li>
               ))}
-              <span className="text-ink/70">{c.name}</span>
-            </span>
-          ))}
+            </ul>
+          </div>
+        )}
+        {(d.taglineCandidates ?? []).length > 0 && (
+          <div className={row}>
+            <Label className="pt-[3px]">Taglines</Label>
+            <ul className="space-y-1">
+              {d.taglineCandidates.map((t: string, i: number) => (
+                <li key={i} className="italic text-ink/80">“{t}”</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <div className={row}>
+          <Label className="pt-[3px]">Avoid</Label>
+          <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+            {(d.competitors ?? []).map((c: any) => (
+              <span key={c.name} className="inline-flex items-center gap-1.5">
+                {(c.colours ?? []).slice(0, 2).map((h: string) => (
+                  <span key={h} className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: h }} />
+                ))}
+                <span className="text-ink/70">{c.name}</span>
+              </span>
+            ))}
+          </div>
         </div>
       </div>
+    </Frame>
+  );
+}
+
+function PersonaCard({ card }: { card: Card }) {
+  const d = card.data ?? {};
+  const initials = String(d.name ?? "?").split(/\s+/).map((w: string) => w[0]).slice(0, 2).join("").toUpperCase();
+  const col = d.colour || "#7C5CFF";
+  const dark = lum(col) > 0.72;
+  return (
+    <Frame card={card}>
+      <div className="flex items-center gap-3">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[17px] font-semibold" style={{ background: col, color: dark ? "#111" : "#fff" }}>{initials}</div>
+        <div className="min-w-0">
+          <div className="text-[15px] font-semibold leading-tight">{d.name}{d.age ? `, ${d.age}` : ""}{d.city ? ` · ${d.city}` : ""}</div>
+          <div className="mt-0.5 text-[12.5px] leading-tight text-ink/60">{d.role}</div>
+        </div>
+      </div>
+      {(d.loves ?? []).length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Label className="mr-0.5">Loves</Label>
+          {d.loves.map((l: string) => (
+            <span key={l} className="rounded-full bg-black/[.06] px-2 py-[2px] text-[11.5px] text-ink/80">{l}</span>
+          ))}
+        </div>
+      )}
+      {d.notices && (
+        <div className="mt-3 border-l-2 pl-3 text-[13px] italic leading-snug text-ink/75" style={{ borderColor: col }}>“{d.notices}”</div>
+      )}
     </Frame>
   );
 }
@@ -754,6 +804,8 @@ function CardViewInner({ card, verdict }: { card: Card; verdict?: Verdict }) {
   switch (card.kind) {
     case "company":
       return <CompanyCard card={card} />;
+    case "persona":
+      return <PersonaCard card={card} />;
     case "ref":
       return <RefCard card={card} />;
     case "brief":

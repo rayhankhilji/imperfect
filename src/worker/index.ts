@@ -17,10 +17,10 @@ export default {
 
     // POST /api/runs  {links[], brief?, parent?, note?, from?} -> {runId}
     if (p === "/api/runs" && req.method === "POST") {
-      const body = (await req.json()) as { link?: string; links?: string[]; brief?: string; mode?: string; parent?: string; note?: string; from?: string };
+      const body = (await req.json()) as { link?: string; links?: string[]; brief?: string; mode?: string; parent?: string; note?: string; from?: string; uid?: string };
       const links = (body.links?.length ? body.links : body.link ? [body.link] : []).map(normLink).filter(Boolean).slice(0, 4);
       if (!links.length && !body.parent) return Response.json({ error: "Add at least one link." }, { status: 400 });
-      const runId = await startRun(env, { links, link: links[0], brief: body.brief?.slice(0, 4000), mode: body.mode ?? "fresh", parent: body.parent, note: body.note?.slice(0, 600), from: body.from });
+      const runId = await startRun(env, { links, link: links[0], brief: body.brief?.slice(0, 4000), mode: body.mode ?? "fresh", parent: body.parent, note: body.note?.slice(0, 600), from: body.from, uid: body.uid?.slice(0, 64) });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
     }
 
@@ -35,10 +35,10 @@ export default {
       return env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/choose", { method: "POST", body: await req.text() });
     }
     if (ch && ch[2] === "fork" && req.method === "POST") {
-      const body = (await req.json()) as { note: string; from?: string };
+      const body = (await req.json()) as { note: string; from?: string; uid?: string };
       const st = (await (await env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/state")).json().catch(() => null)) as any;
       const links = st?.links ?? (st?.input?.link ? [st.input.link] : []);
-      const runId = await startRun(env, { links, link: links[0], mode: "fresh", parent: ch[1], note: (body.note ?? "").slice(0, 600), from: body.from });
+      const runId = await startRun(env, { links, link: links[0], mode: "fresh", parent: ch[1], note: (body.note ?? "").slice(0, 600), from: body.from, uid: body.uid?.slice(0, 64) ?? st?.input?.uid });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
     }
     if (ch && ch[2] === "tree") {

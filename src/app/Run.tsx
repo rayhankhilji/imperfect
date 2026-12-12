@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AGENTS, type AgentId } from "../shared/types";
+import { AGENTS, browserId, type AgentId, type GuestId } from "../shared/types";
 import { Board, type BoardApi } from "./Board";
 import { ActionsCtx, type RunActions } from "./cards";
 import { FAKE_TREE, fakeScript } from "./fake";
-import type { View } from "./reduce";
+import { identity, type CursorState, type View } from "./reduce";
 import { useRun } from "./useRun";
 
 interface TreeNode {
@@ -66,7 +66,7 @@ export function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
           alert(`Demo: would fork from ${cardId}: ${note}`);
           return;
         }
-        const r = await post(`/api/runs/${runId}/fork`, { note, from: cardId });
+        const r = await post(`/api/runs/${runId}/fork`, { note, from: cardId, uid: browserId() });
         if (!r.ok) throw new Error(await r.text());
         const { runId: next } = (await r.json()) as { runId: string };
         location.href = `/r/${next}`;
@@ -117,7 +117,7 @@ function useTree(runId: string | undefined, demo: boolean | undefined, status: s
 // ---------- top bar ----------
 function TopBar({ view, name, runId, done, zoom, demo, replay, speed, setSpeed, restart }: { view: View; name: string; runId?: string; done: boolean; zoom: number; demo?: boolean; replay: boolean; speed: number; setSpeed: (n: number) => void; restart: () => void }) {
   const now = useNow();
-  const active = (Object.keys(view.cursors) as AgentId[]).filter((id) => view.status === "running" && now - view.cursors[id]!.wall < 45000);
+  const active = (Object.keys(view.cursors) as (AgentId | GuestId)[]).filter((id) => view.status === "running" && now - view.cursors[id]!.wall < 45000);
   const [copied, setCopied] = useState(false);
   const zip = runId ? `/a/${runId}/brand-kit.zip` : undefined;
   return (
@@ -146,7 +146,7 @@ function TopBar({ view, name, runId, done, zoom, demo, replay, speed, setSpeed, 
         )}
         <div className="flex -space-x-1.5">
           {active.slice(0, 5).map((id) => (
-            <span key={id} title={AGENTS[id].name} className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-panel text-[9px] font-semibold text-white" style={{ background: AGENTS[id].colour }}>{AGENTS[id].name[0]}</span>
+            <span key={id} title={identity(id, view.cursors[id]!.who).name} className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-panel text-[9px] font-semibold text-white" style={{ background: identity(id, view.cursors[id]!.who).colour }}>{identity(id, view.cursors[id]!.who).name[0]}</span>
           ))}
           {active.length > 5 && <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-panel bg-hover text-[9px] text-dim">+{active.length - 5}</span>}
         </div>
@@ -245,6 +245,7 @@ function LeftPanel({ view, tree, runId }: { view: View; tree: TreeNode[]; runId?
     walk(undefined, 0);
     return out;
   }, [tree]);
+  const guests = Object.entries(view.cursors).filter(([id]) => id.startsWith("guest:")) as [string, CursorState][];
   return (
     <aside className="flex w-[216px] shrink-0 flex-col bg-panel">
       <SectionHead right={<span className="text-[11px] text-dimmer">{Object.keys(AGENTS).length}</span>}>Team</SectionHead>
@@ -265,6 +266,24 @@ function LeftPanel({ view, tree, runId }: { view: View; tree: TreeNode[]; runId?
           );
         })}
       </div>
+      {guests.length > 0 && (
+        <>
+          <SectionHead right={<span className="text-[11px] text-dimmer">{guests.length}</span>}>Guests</SectionHead>
+          <div className="px-1.5 py-1.5">
+            {guests.map(([id, c]) => {
+              const w = identity(id, c.who);
+              const working = view.status === "running" && now - c.wall < 8000;
+              return (
+                <div key={id} className="flex h-7 items-center gap-2 rounded-[5px] px-1.5 hover:bg-hover">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: w.colour }} />
+                  <span className="min-w-0 flex-1 truncate text-[12px] text-txt">{w.name}{w.role && <span className="ml-1.5 text-dimmer">{w.role}</span>}</span>
+                  <span className={`h-1.5 w-1.5 rounded-full ${working ? "animate-[blink_1.2s_infinite] bg-[#14AE5C]" : "bg-[#5A5A5A]"}`} />
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
       <SectionHead right={<span className="text-dimmer">{I.branch}</span>}>Branches</SectionHead>
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-1.5 py-1.5">
         {rows.length === 0 && <div className="px-2 py-2 text-[11px] leading-snug text-dimmer">Fork any composition to explore a change. Branches appear here.</div>}
@@ -316,7 +335,7 @@ function RightPanel({ view, runId, demo, replay }: { view: View; runId?: string;
     if (!text.trim() || !canAsk) return;
     setBusy(true);
     try {
-      const r = await post(`/api/runs/${runId}/fork`, { note: text.trim() });
+      const r = await post(`/api/runs/${runId}/fork`, { note: text.trim(), uid: browserId() });
       if (r.ok) location.href = `/r/${((await r.json()) as { runId: string }).runId}`;
     } finally {
       setBusy(false);
@@ -357,8 +376,8 @@ function RightPanel({ view, runId, demo, replay }: { view: View; runId?: string;
         {thinks.map((e, i) =>
           e.type === "think" ? (
             <div key={i} className="flex gap-2 text-[11px] leading-[1.4]">
-              <span className="mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: AGENTS[e.agent].colour }} />
-              <span className="text-dim"><span className="text-txt">{AGENTS[e.agent].name}</span> {e.text}</span>
+              <span className="mt-[3px] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: identity(e.agent, e.who).colour }} />
+              <span className="text-dim"><span className="text-txt">{identity(e.agent, e.who).name}</span> {e.text}</span>
             </div>
           ) : e.type === "verdict" ? (
             <div key={i} className="flex gap-2 text-[11px] leading-[1.4]">

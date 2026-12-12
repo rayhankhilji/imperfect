@@ -1,3 +1,4 @@
+import { browserId } from "../shared/types";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Board } from "./Board";
@@ -46,7 +47,7 @@ export function Landing() {
     setBusy(true);
     setErr("");
     try {
-      const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ links: all, brief: b.trim() || undefined }) });
+      const r = await fetch("/api/runs", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ links: all, brief: b.trim() || undefined, uid: browserId() }) });
       if (!r.ok) throw new Error(await r.text());
       const { runId } = (await r.json()) as { runId: string };
       location.href = `/r/${runId}`;

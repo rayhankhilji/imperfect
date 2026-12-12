@@ -1,7 +1,9 @@
-import type { AgentId, BrandState, Card, RunEvent } from "../shared/types";
+import { AGENTS, type AgentId, BrandState, Card, GuestId, RunEvent, Who } from "../shared/types";
 
 export interface CursorState {
-  agent: AgentId;
+  agent: AgentId | GuestId;
+  /** guests only: display identity */
+  who?: Who;
   x: number;
   y: number;
   /** counts move events; the cursor simulation retargets when it changes */
@@ -11,6 +13,13 @@ export interface CursorState {
   think?: { text: string; at: number; wall: number };
   lastAt: number; // run clock, seconds
   wall: number; // wall clock ms of the last event from this agent
+}
+
+/** Display identity (name, colour, role) for an agent or a guest id. */
+export function identity(id: string, who?: Who): { name: string; colour: string; role?: string } {
+  const a = (AGENTS as Record<string, { name: string; colour: string }>)[id];
+  if (a) return a;
+  return { name: who?.name ?? id.replace(/^guest:/, ""), colour: who?.colour ?? "#7C5CFF", role: who?.role };
 }
 
 export interface Verdict {
@@ -27,7 +36,7 @@ export interface ChatLine {
 
 export interface View {
   cards: Card[];
-  cursors: Partial<Record<AgentId, CursorState>>;
+  cursors: Partial<Record<AgentId | GuestId, CursorState>>;
   verdicts: Record<string, Verdict>;
   chats: ChatLine[];
   stage: string;
@@ -58,7 +67,7 @@ const now = () => Date.now();
 
 export function apply(v: View, e: RunEvent): View {
   const n: View = { ...v, log: v.log.length > 400 ? [...v.log.slice(-300), e] : [...v.log, e], t: e.t };
-  const cur = (agent: AgentId, x = 0, y = 0): CursorState => v.cursors[agent] ?? { agent, x, y, mv: 0, lastAt: e.t, wall: now() };
+  const cur = (agent: AgentId | GuestId, x = 0, y = 0): CursorState => v.cursors[agent] ?? { agent, x, y, mv: 0, lastAt: e.t, wall: now() };
   switch (e.type) {
     case "run":
       n.status = e.status === "started" ? "running" : e.status;
@@ -71,12 +80,12 @@ export function apply(v: View, e: RunEvent): View {
       break;
     case "move": {
       const c = cur(e.agent);
-      n.cursors = { ...v.cursors, [e.agent]: { ...c, x: e.x, y: e.y, mv: c.mv + 1, lastAt: e.t, wall: now() } };
+      n.cursors = { ...v.cursors, [e.agent]: { ...c, ...(e.who ? { who: e.who } : {}), x: e.x, y: e.y, mv: c.mv + 1, lastAt: e.t, wall: now() } };
       break;
     }
     case "think": {
       const c = cur(e.agent);
-      n.cursors = { ...v.cursors, [e.agent]: { ...c, think: { text: e.text, at: e.t, wall: now() }, lastAt: e.t, wall: now() } };
+      n.cursors = { ...v.cursors, [e.agent]: { ...c, ...(e.who ? { who: e.who } : {}), think: { text: e.text, at: e.t, wall: now() }, lastAt: e.t, wall: now() } };
       break;
     }
     case "place": {
