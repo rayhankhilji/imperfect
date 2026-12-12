@@ -237,6 +237,26 @@ function RefCard({ card }: { card: Card }) {
   );
 }
 
+function LedgerCard({ card }: { card: Card }) {
+  const d = card.data;
+  return (
+    <Frame card={card}>
+      <div className="flex items-baseline justify-between">
+        <Label>{d.title ?? "Director's notes"}</Label>
+        <Label>shared ledger · every agent reads this</Label>
+      </div>
+      <ol className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 text-[14px] leading-snug">
+        {(d.notes ?? []).map((n: string, i: number) => (
+          <li key={i} className="flex gap-3">
+            <span className="font-mono text-[11px] opacity-50 pt-[3px]">{String(i + 1).padStart(2, "0")}</span>
+            <span>{n}</span>
+          </li>
+        ))}
+      </ol>
+    </Frame>
+  );
+}
+
 function BriefCard({ card }: { card: Card }) {
   const d = card.data;
   return (
@@ -810,6 +830,8 @@ function CardViewInner({ card, verdict }: { card: Card; verdict?: Verdict }) {
       return <RefCard card={card} />;
     case "brief":
       return <BriefCard card={card} />;
+    case "ledger":
+      return <LedgerCard card={card} />;
     case "mark":
       return <MarkCard card={card} verdict={verdict} />;
     case "type":

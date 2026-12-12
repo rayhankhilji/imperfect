@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./env";
+import { director } from "./director";
 import type { RunEvent } from "../shared/types";
 
 // One Durable Object per run: append-only event log (SQLite), SSE fan-out, and the pipeline.
@@ -51,6 +52,48 @@ export class Run extends DurableObject<Env> {
         await this.emit({ t, type: "think", agent, who, text } as any);
       } else return Response.json({ error: "bad action" }, { status: 400 });
       return Response.json({ ok: true });
+    }
+    if (url.pathname === "/director") {
+      // External Director flag: expires 10 min after the last take_director / director_* call.
+      const now = Date.now();
+      if (req.method === "POST") await this.ctx.storage.put("extdir", now + 10 * 60_000);
+      const until = (await this.ctx.storage.get<number>("extdir")) ?? 0;
+      return Response.json({ external: until > now, until });
+    }
+    if (url.pathname === "/chat" && req.method === "POST") {
+      // Chat line into the run log. Untrusted text: control chars stripped, capped at 2000.
+      const b = (await req.json().catch(() => null)) as any;
+      const from = b?.from === "director" ? "director" : b?.from === "user" ? "user" : "";
+      const text = typeof b?.text === "string" ? b.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";
+      if (!from || !text || text.length > 2000) return Response.json({ error: "bad chat" }, { status: 400 });
+      const t = Math.round((Date.now() - ((await this.ctx.storage.get<number>("t0")) ?? Date.now())) / 100) / 10;
+      await this.emit({ t, type: "chat", from, text } as any);
+      if (b.status === true) await this.emit({ t, type: "think", agent: "director", text: "Sent to your agent" } as any);
+      return Response.json({ ok: true });
+    }
+    if (url.pathname === "/userchat" && req.method === "POST") {
+      const b = (await req.json().catch(() => null)) as any;
+      const text = typeof b?.text === "string" ? b.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim() : "";
+      if (!text) return Response.json({ error: "empty" }, { status: 400 });
+      if (text.length > 2000) return Response.json({ error: "too long (max 2000)" }, { status: 400 });
+      const await0 = (await this.ctx.storage.get<number>("t0")) ?? Date.now();
+      const stamp = () => Math.round((Date.now() - await0) / 100) / 10;
+      await this.emit({ t: stamp(), type: "chat", from: "user", text } as any);
+      const until = (await this.ctx.storage.get<number>("extdir")) ?? 0;
+      let reply = "Sent to your agent.";
+      if (until <= Date.now()) {
+        const st = (await this.ctx.storage.get<any>("state")) ?? {};
+        const ctxLine = [st?.company?.name && `Company: ${String(st.company.name).slice(0, 120)}`, st?.brief && `Brief: ${String(st.brief).slice(0, 600)}`].filter(Boolean).join("\n");
+        const prior = this.all().filter((e: any) => e.type === "chat").slice(-12).map((e: any) => ({ role: e.from === "user" ? "user" : "assistant", content: String(e.text).slice(0, 2000) })) as any[];
+        try {
+          const out = await director(this.env, { messages: prior, brief: ctxLine });
+          reply = String(out.reply || "").slice(0, 2000) || "Noted.";
+        } catch {
+          reply = "I could not reach the studio just now. Try again in a moment.";
+        }
+      }
+      await this.emit({ t: stamp(), type: "chat", from: "director", text: reply } as any);
+      return Response.json({ ok: true, external: until > Date.now() });
     }
     if (url.pathname === "/state") {
       const st = await this.ctx.storage.get("state");

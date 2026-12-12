@@ -9,12 +9,13 @@ export interface Msg {
 const STARTERS = ["Ceramics subscription, warm and a little irreverent", "A dev tool that should feel calm and exact", "A kids' science museum, loud and joyful"];
 
 /** Chat drawer: talk to the Director, watch the brief form beside the conversation, then build from it. */
-export function DirectorDrawer({ open, onClose, links, setLinks, onBuild, busy }: { open: boolean; onClose: () => void; links: string[]; setLinks: (l: string[]) => void; onBuild: (brief: string) => void; busy: boolean }) {
+export function DirectorDrawer({ open, onClose, links, setLinks, onBuild, busy, runId }: { runId?: string; open: boolean; onClose: () => void; links: string[]; setLinks: (l: string[]) => void; onBuild: (brief: string) => void; busy: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [brief, setBrief] = useState("");
   const [thinking, setThinking] = useState(false);
   const [err, setErr] = useState("");
+  const [external, setExternal] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -32,9 +33,10 @@ export function DirectorDrawer({ open, onClose, links, setLinks, onBuild, busy }
     setThinking(true);
     setErr("");
     try {
-      const r = await fetch("/api/director", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next, links }) });
+      const r = await fetch("/api/director", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next, links, runId }) });
       if (!r.ok) throw new Error(await r.text());
-      const j = (await r.json()) as { reply: string; brief: string };
+      const j = (await r.json()) as { reply: string; brief: string; external?: boolean };
+      setExternal(!!j.external);
       setMsgs([...next, { role: "assistant", content: j.reply }]);
       if (j.brief) setBrief(j.brief);
     } catch (e: any) {
@@ -60,6 +62,7 @@ export function DirectorDrawer({ open, onClose, links, setLinks, onBuild, busy }
               <div className="flex items-center gap-2.5">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#141414] text-[9px] font-semibold text-white ring-1 ring-white/25">A</span>
                 <span className="text-[13px] font-semibold text-txt">Art Director</span>
+                {external && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] text-txt">Your agent is directing</span>}
                 <span className="text-[12px] text-dim">Talk it through before the team starts</span>
               </div>
               <button onClick={onClose} className="rounded-[5px] px-2 py-1 text-[12px] text-dim hover:bg-hover hover:text-txt">Close</button>

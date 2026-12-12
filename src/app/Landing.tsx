@@ -65,6 +65,7 @@ export function Landing() {
           <span className="font-display text-[19px] font-medium tracking-[-0.02em]">imperfect</span>
         </a>
         <div className="flex items-center gap-1 text-[13px] text-white/60">
+          <a href="/projects" className="rounded-[7px] px-3 py-1.5 hover:bg-white/[.06] hover:text-white">Projects</a>
           <a href="#gallery" className="rounded-[7px] px-3 py-1.5 hover:bg-white/[.06] hover:text-white">Gallery</a>
           <a href="/demo" className="rounded-[7px] px-3 py-1.5 hover:bg-white/[.06] hover:text-white">Live demo</a>
           <a href="#how" className="rounded-[7px] px-3 py-1.5 hover:bg-white/[.06] hover:text-white">How it works</a>

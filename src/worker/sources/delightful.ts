@@ -142,3 +142,18 @@ export async function searchReferences(env: Env, query: string, limit = 6): Prom
     return out;
   });
 }
+
+/** Writes to the person's Delightful account: a private board for this brand, seeded with references. Returns the board id or name. */
+export async function createBoard(env: Env, name: string, description: string, refIds: string[]): Promise<string> {
+  return withClient(env, async (c) => {
+    const t = textOf(await call(c, "create_board", { name: name.slice(0, 80), description: description.slice(0, 400), ref_ids: refIds.slice(0, 20) }));
+    return t.match(/\b(f_[A-Za-z0-9]+)\b/)?.[1] ?? name;
+  });
+}
+
+/** Writes a note on why a reference is on the board. */
+export async function saveNotes(env: Env, board: string, notes: { id: string; note: string }[]): Promise<void> {
+  await withClient(env, async (c) => {
+    for (const n of notes) await call(c, "save_to_board", { ref_id: n.id, board, note: n.note.slice(0, 400) }).catch(() => null);
+  });
+}

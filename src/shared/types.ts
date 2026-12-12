@@ -159,7 +159,8 @@ export type CardKind =
   | "logo"
   | "comp"
   | "chat"
-  | "persona";
+  | "persona"
+  | "ledger";
 
 export interface Card {
   id: string;

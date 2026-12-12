@@ -30,6 +30,10 @@ export default {
       return Response.json(await director(env, (await req.json()) as any));
     }
 
+    const uc = p.match(/^\/api\/runs\/([\w-]+)\/chat$/);
+    if (uc && req.method === "POST") {
+      return env.RUN.get(env.RUN.idFromName(uc[1])).fetch("https://run/userchat", { method: "POST", body: await req.text() });
+    }
     const ch = p.match(/^\/api\/runs\/([\w-]+)\/(choose|fork|tree)$/);
     if (ch && ch[2] === "choose" && req.method === "POST") {
       return env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/choose", { method: "POST", body: await req.text() });
@@ -48,6 +52,26 @@ export default {
       const nodes = (await Promise.all(ls.keys.map((k) => env.KV.get(k.name, "json")))).filter(Boolean) as any[];
       nodes.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
       return Response.json({ root, nodes });
+    }
+
+    // GET /api/projects?uid= -> this browser's projects, newest first, each with its branch tree + cover
+    if (p === "/api/projects" && req.method === "GET") {
+      const uid = url.searchParams.get("uid") ?? "";
+      if (!validUid(uid)) return Response.json({ projects: [] });
+      const ls = await env.KV.list({ prefix: `proj/${uid}/`, limit: 60 });
+      const entries = (await Promise.all(ls.keys.map((k) => env.KV.get(k.name, "json")))).filter(Boolean) as any[];
+      const projects = await Promise.all(
+        entries.map(async (e) => {
+          const tl = await env.KV.list({ prefix: `tree/${e.root}/`, limit: 100 });
+          const nodes = ((await Promise.all(tl.keys.map((k) => env.KV.get(k.name, "json")))).filter(Boolean) as any[]).sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+          const runs = nodes.map((n) => ({ id: n.runId, parent: n.parent, note: n.note, created: n.at, status: n.status, name: n.name, thumb: n.thumb }));
+          const cover = [...nodes].reverse().find((n) => n.thumb)?.thumb;
+          const name = nodes.find((n) => n.name)?.name;
+          return { ...e, name: name ?? e.title, cover, runs: runs.length ? runs : [{ id: e.lastRunId ?? e.root, created: e.created }], latest: e.lastRunId ?? nodes[nodes.length - 1]?.runId ?? e.root };
+        }),
+      );
+      projects.sort((a, b) => (b.lastRun ?? 0) - (a.lastRun ?? 0));
+      return Response.json({ projects });
     }
 
     if (p === "/api/runs" && req.method === "GET") {
@@ -96,5 +120,24 @@ async function startRun(env: Env, input: Record<string, unknown>): Promise<strin
   const runId = crypto.randomUUID().slice(0, 8);
   const stub = env.RUN.get(env.RUN.idFromName(runId));
   await stub.fetch("https://run/start", { method: "POST", body: JSON.stringify({ ...input, runId }) });
+  const uid = String(input.uid ?? "");
+  if (validUid(uid)) {
+    try {
+      const parent = input.parent as string | undefined;
+      const root = parent ? (((await env.KV.get(`node/${parent}`, "json")) as any)?.root ?? parent) : runId;
+      const key = `proj/${uid}/${root}`;
+      const prev = (await env.KV.get(key, "json")) as any;
+      let title = prev?.title;
+      if (!title) {
+        try { title = new URL(String((input.links as string[])?.[0] ?? input.link)).hostname.replace(/^www\./, ""); } catch { title = "Untitled"; }
+      }
+      const now = Date.now();
+      await env.KV.put(key, JSON.stringify({ root, title, created: prev?.created ?? now, lastRun: now, lastRunId: runId }));
+    } catch {}
+  }
   return runId;
+}
+
+function validUid(u: string): boolean {
+  return /^[a-z0-9-]{8,64}$/i.test(u);
 }

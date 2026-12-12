@@ -4,11 +4,21 @@ import { ask, S } from "./agents/claude";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-export async function director(env: Env, body: { messages?: Msg[]; links?: string[]; brief?: string }) {
+export async function director(env: Env, body: { messages?: Msg[]; links?: string[]; brief?: string; runId?: string }) {
+  // Externally directed run: the user's own agent answers via the MCP director_reply tool. Do not call Claude.
+  if (typeof body.runId === "string" && /^[\w-]{1,64}$/.test(body.runId)) {
+    const stub = env.RUN.get(env.RUN.idFromName(body.runId));
+    const flag = (await stub.fetch("https://run/director").then((r) => r.json()).catch(() => null)) as { external?: boolean } | null;
+    if (flag?.external) {
+      const last = [...(body.messages ?? [])].reverse().find((m) => m?.role === "user" && typeof m.content === "string");
+      if (last) await stub.fetch("https://run/chat", { method: "POST", body: JSON.stringify({ from: "user", text: last.content.slice(0, 2000), status: true }) });
+      return { reply: "Sent to your agent. It will answer in the run chat.", brief: body.brief ?? "", external: true };
+    }
+  }
   const messages = (body.messages ?? []).filter((m) => m && typeof m.content === "string").slice(-16);
   const links = (body.links ?? []).slice(0, 4);
   const transcript = messages.map((m) => `${m.role === "user" ? "CLIENT" : "DIRECTOR"}: ${m.content.slice(0, 2000)}`).join("\n\n");
-  const out = await ask<{ reply: string; brief: string }>(env, {
+  const out: { reply: string; brief: string; external?: boolean } = await ask<{ reply: string; brief: string }>(env, {
     effort: "low",
     maxTokens: 6000,
     system: [

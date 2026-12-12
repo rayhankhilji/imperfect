@@ -98,7 +98,7 @@ export interface Direction {
   palette: StudioColour[]; // 4-7 colours; roles are derived in code from the colours themselves
   grounds?: string[]; // the palette colours pieces sit on as full backgrounds
   type: { display: string; text: string; mono: string; weight: number; feel: string }; // font ids
-  imagery: { kind: "landscape" | "abstract" | "material" | "lifestyle" | "product" | "illustration" | "mixed"; recipe: string }; // recipe = the image prompt style
+  imagery: { kind: "landscape" | "abstract" | "material" | "lifestyle" | "product" | "illustration" | "mixed"; look?: string; recipe: string }; // recipe = the image prompt style
   graphics: string[]; // the graphic language: shapes, layering moves, effects, type moves (4-8 specific moves)
   logoIdea: string; // what the symbol is, in one sentence
   never: string[];

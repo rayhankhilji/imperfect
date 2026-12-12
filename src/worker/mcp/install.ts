@@ -1,5 +1,6 @@
 // Pure: turn a BrandState into files an agent can drop into a repo. No I/O, runs anywhere.
 import type { BrandState, PaletteColour } from "../../shared/types";
+import { handoverMd } from "./handover";
 
 export type Framework = "next-tailwind" | "vite-tailwind" | "css";
 export interface InstallFile {
@@ -170,6 +171,8 @@ export function buildInstall(state: BrandState, origin: string, framework: Frame
   const fontFile = { path: next ? "app/fonts.snippet.tsx" : "fonts.snippet.html", contents: fontSnippet(state, framework) };
   files.push(fontFile);
 
+  files.push({ path: "docs/brand/HANDOVER.md", contents: handoverMd(state as any, origin) });
+
   const name = state.company?.name ?? "the brand";
   const steps: Record<Framework, string[]> = {
     "next-tailwind": [
@@ -191,7 +194,7 @@ export function buildInstall(state: BrandState, origin: string, framework: Frame
     ],
   };
   const instructions =
-    `Install the ${name} brand (${framework}).\n` +
+    `Install the ${name} brand (${framework}). Also read docs/brand/HANDOVER.md: it has the full playbook (copy voice, imagery, restyling, checklist).\n` +
     steps[framework].map((s, i) => `${i + 1}. ${s}`).join("\n") +
     `\n\nUsage rules:\n` +
     USAGE_RULES.map((r) => "- " + r).join("\n");

@@ -4,6 +4,7 @@ import { Board, type BoardApi } from "./Board";
 import { ActionsCtx, type RunActions } from "./cards";
 import { FAKE_TREE, fakeScript } from "./fake";
 import { identity, type CursorState, type View } from "./reduce";
+import { navigate } from "./nav";
 import { useRun } from "./useRun";
 
 interface TreeNode {
@@ -69,7 +70,7 @@ export function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
         const r = await post(`/api/runs/${runId}/fork`, { note, from: cardId, uid: browserId() });
         if (!r.ok) throw new Error(await r.text());
         const { runId: next } = (await r.json()) as { runId: string };
-        location.href = `/r/${next}`;
+        navigate(`/r/${next}`);
       },
     }),
     [runId, replay, demo],
@@ -78,7 +79,7 @@ export function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
   return (
     <ActionsCtx.Provider value={actions}>
       <div className="ui flex h-screen flex-col overflow-hidden bg-canvas select-none">
-        <TopBar view={view} name={name} runId={runId} done={done} zoom={zoom} demo={demo} replay={replay} speed={speed} setSpeed={setSpeed} restart={restart} />
+        <TopBar tree={tree} view={view} name={name} runId={runId} done={done} zoom={zoom} demo={demo} replay={replay} speed={speed} setSpeed={setSpeed} restart={restart} />
         <div className="flex min-h-0 flex-1">
           <ToolRail follow={follow} setFollow={setFollow} api={board} />
           <LeftPanel view={view} tree={tree} runId={runId} />
@@ -115,7 +116,7 @@ function useTree(runId: string | undefined, demo: boolean | undefined, status: s
 }
 
 // ---------- top bar ----------
-function TopBar({ view, name, runId, done, zoom, demo, replay, speed, setSpeed, restart }: { view: View; name: string; runId?: string; done: boolean; zoom: number; demo?: boolean; replay: boolean; speed: number; setSpeed: (n: number) => void; restart: () => void }) {
+function TopBar({ tree, view, name, runId, done, zoom, demo, replay, speed, setSpeed, restart }: { tree: TreeNode[]; view: View; name: string; runId?: string; done: boolean; zoom: number; demo?: boolean; replay: boolean; speed: number; setSpeed: (n: number) => void; restart: () => void }) {
   const now = useNow();
   const active = (Object.keys(view.cursors) as (AgentId | GuestId)[]).filter((id) => view.status === "running" && now - view.cursors[id]!.wall < 45000);
   const [copied, setCopied] = useState(false);
@@ -126,7 +127,7 @@ function TopBar({ view, name, runId, done, zoom, demo, replay, speed, setSpeed, 
         <a href="/" title="Imperfect" className="flex h-6 w-6 items-center justify-center rounded-[5px] text-txt hover:bg-hover">{I.logo}</a>
         <span className="text-dimmer">/</span>
         <span className="max-w-[240px] truncate text-[12px] font-medium text-txt">{name}</span>
-        <span className="flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[12px] text-dim hover:bg-hover">Brand identity {I.chev}</span>
+        <BranchSwitcher tree={tree} runId={runId} />
         {(demo || replay) && <span className="rounded-[3px] bg-white/10 px-1.5 py-[1px] text-[10px] font-medium uppercase tracking-[0.06em] text-dim">{demo ? "Demo" : "Replay"}</span>}
       </div>
       <div className="absolute left-1/2 flex -translate-x-1/2 items-center gap-2.5 text-[12px]">
@@ -169,6 +170,48 @@ function TopBar({ view, name, runId, done, zoom, demo, replay, speed, setSpeed, 
         </button>
       </div>
     </header>
+  );
+}
+
+function BranchSwitcher({ tree, runId }: { tree: TreeNode[]; runId?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", off);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", off);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const label = (n: TreeNode, i: number) => (n.note ? n.note : i === 0 ? "Original" : `Branch ${i + 1}`);
+  const idx = tree.findIndex((n) => n.runId === runId);
+  const cur = idx >= 0 ? label(tree[idx], idx) : "Brand identity";
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} className={`flex max-w-[220px] items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-[12px] text-dim hover:bg-hover ${open ? "bg-hover text-txt" : ""}`}>
+        {tree.length > 1 && <span className="text-dimmer">{I.branch}</span>}
+        <span className="truncate">{cur}</span> {I.chev}
+      </button>
+      {open && (
+        <div className="absolute left-0 top-7 z-50 w-[280px] rounded-[9px] border border-line bg-panel p-1 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
+          <div className="px-2 pb-1 pt-1.5 text-[10.5px] uppercase tracking-[0.06em] text-dimmer">Branches</div>
+          <div className="scroll-thin max-h-[320px] overflow-y-auto">
+            {tree.length === 0 && <div className="px-2 py-2 text-[11px] text-dimmer">No branches yet.</div>}
+            {tree.map((n, i) => (
+              <button key={n.runId} onClick={() => { setOpen(false); if (!n.runId.startsWith("demo")) navigate(`/r/${n.runId}`); }} className={`flex w-full items-center gap-2 rounded-[5px] px-2 py-1.5 text-left ${n.runId === runId ? "bg-sel/20 text-txt" : "text-dim hover:bg-hover hover:text-txt"}`}>
+                {n.thumb ? <img src={n.thumb} alt="" className="h-5 w-5 shrink-0 rounded-[3px] object-cover" /> : <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] bg-white/[.07]">{I.branch}</span>}
+                <span className="min-w-0 flex-1 truncate text-[12px]">{label(n, i)}</span>
+                {n.status === "running" && <span className="h-1.5 w-1.5 animate-[blink_1.2s_infinite] rounded-full bg-[#14AE5C]" />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -290,7 +333,7 @@ function LeftPanel({ view, tree, runId }: { view: View; tree: TreeNode[]; runId?
         {rows.map(({ n, depth }) => {
           const cur = n.runId === runId || (!runId && n.runId === "demo");
           return (
-            <a key={n.runId} href={n.runId.startsWith("demo") ? undefined : `/r/${n.runId}`} className={`flex items-center gap-2 rounded-[5px] py-1.5 pr-2 ${cur ? "bg-sel/20 text-txt" : "text-dim hover:bg-hover hover:text-txt"}`} style={{ paddingLeft: 6 + depth * 14 }}>
+            <a key={n.runId} href={n.runId.startsWith("demo") ? undefined : `/r/${n.runId}`} onClick={(e) => { if (n.runId.startsWith("demo") || e.metaKey || e.ctrlKey) return; e.preventDefault(); navigate(`/r/${n.runId}`); }} className={`flex items-center gap-2 rounded-[5px] py-1.5 pr-2 ${cur ? "bg-sel/20 text-txt" : "text-dim hover:bg-hover hover:text-txt"}`} style={{ paddingLeft: 6 + depth * 14 }}>
               {n.thumb ? <img src={n.thumb} alt="" className="h-5 w-5 shrink-0 rounded-[3px] object-cover" /> : <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] ${cur ? "bg-sel text-white" : "bg-white/[.07]"}`}>{I.branch}</span>}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[12px]">{n.name || n.runId}</span>
@@ -331,19 +374,42 @@ function RightPanel({ view, runId, demo, replay }: { view: View; runId?: string;
   const thinks = view.log.filter((e) => e.type === "think" || e.type === "verdict").slice(-40);
   useEffect(() => void act.current?.scrollTo({ top: 1e6 }), [thinks.length]);
   const canAsk = !!runId && !replay && !demo;
+  const [msg, setMsg] = useState("");
+  const [pending, setPending] = useState<string[]>([]);
+  const [chatErr, setChatErr] = useState("");
+  const live = canAsk && view.status !== "done" && view.status !== "error";
+  const lastSent = [...view.chats].reverse().find((c) => c.from === "director")?.text ?? "";
+  const external = /^Sent to your agent/.test(lastSent);
+  const shown = pending.filter((p) => !view.chats.some((c) => c.from === "user" && c.text === p));
+  useEffect(() => void chat.current?.scrollTo({ top: 1e6, behavior: "smooth" }), [shown.length]);
+  const say = async () => {
+    const t = msg.trim().slice(0, 2000);
+    if (!t || !live) return;
+    setMsg("");
+    setChatErr("");
+    setPending((p) => [...p, t]);
+    try {
+      const r = await post(`/api/runs/${runId}/chat`, { text: t });
+      if (!r.ok) throw new Error();
+    } catch {
+      setPending((p) => p.filter((x) => x !== t));
+      setChatErr("Message not sent. Try again.");
+      setMsg(t);
+    }
+  };
   const send = async () => {
     if (!text.trim() || !canAsk) return;
     setBusy(true);
     try {
       const r = await post(`/api/runs/${runId}/fork`, { note: text.trim(), uid: browserId() });
-      if (r.ok) location.href = `/r/${((await r.json()) as { runId: string }).runId}`;
+      if (r.ok) navigate(`/r/${((await r.json()) as { runId: string }).runId}`);
     } finally {
       setBusy(false);
     }
   };
   return (
     <aside className="flex w-[300px] shrink-0 flex-col bg-panel">
-      <SectionHead right={<span className="text-[10.5px] text-dimmer">Art Director</span>}>Director</SectionHead>
+      <SectionHead right={external ? <span className="rounded-full bg-sel/20 px-2 py-0.5 text-[10px] text-[#5BB8FF]">Your agent is directing</span> : <span className="text-[10.5px] text-dimmer">Art Director</span>}>Director</SectionHead>
       <div ref={chat} className="scroll-thin min-h-0 flex-[3] space-y-2 overflow-y-auto px-3 py-3 select-text">
         {view.chats.length === 0 && <div className="text-[11.5px] leading-snug text-dimmer">The Director talks you through each decision here.</div>}
         {view.chats.map((c, i) => (
@@ -351,7 +417,33 @@ function RightPanel({ view, runId, demo, replay }: { view: View; runId?: string;
             <div className={`max-w-[88%] rounded-[10px] px-2.5 py-1.5 text-[12px] leading-[1.45] ${c.from === "user" ? "rounded-br-[3px] bg-sel text-white" : "rounded-bl-[3px] bg-hover text-txt"}`}>{c.text}</div>
           </div>
         ))}
+        {shown.map((t, i) => (
+          <div key={`p${i}`} className="flex justify-end">
+            <div className="max-w-[88%] rounded-[10px] rounded-br-[3px] bg-sel/60 px-2.5 py-1.5 text-[12px] leading-[1.45] text-white">{t}</div>
+          </div>
+        ))}
       </div>
+      {live && (
+        <div className="px-3 pb-1.5 pt-1">
+          <div className="flex items-center gap-1.5 rounded-full border border-line bg-canvas py-1 pl-3 pr-1 focus-within:border-sel">
+            <input
+              value={msg}
+              maxLength={2000}
+              onChange={(e) => setMsg(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  say();
+                }
+              }}
+              placeholder="Message the Director"
+              className="min-w-0 flex-1 bg-transparent text-[12px] text-txt outline-none placeholder:text-dimmer"
+            />
+            <button disabled={!msg.trim()} onClick={say} className="flex h-6 w-6 items-center justify-center rounded-full bg-sel text-white disabled:bg-hover disabled:text-dimmer">{I.send}</button>
+          </div>
+          {chatErr && <div className="mt-1 px-2 text-[10.5px] text-red-400">{chatErr}</div>}
+        </div>
+      )}
       <div className="px-3 pb-3 pt-1">
         <div className={`flex items-end gap-1.5 rounded-[8px] border border-line bg-canvas p-1.5 focus-within:border-sel ${canAsk ? "" : "opacity-50"}`}>
           <textarea

@@ -9,4 +9,5 @@ export interface Env {
   DELIGHTFUL_MCP_URL?: string; // default https://delightful.click/mcp
   IMPERFECT_MCP_TOKEN?: string;
   GITHUB_TOKEN?: string;
+  PUBLIC_ORIGIN?: string;
 }
