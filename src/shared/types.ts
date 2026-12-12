@@ -10,9 +10,10 @@ export type AgentId =
   | "photo"
   | "critic"
   | "truth"
-  | "producer";
+  | "producer"
+  | "composer";
 
-export type ZoneId = "refs" | "brief" | "marks" | "type" | "colour" | "photos" | "kit";
+export type ZoneId = "research" | "directions" | "marks" | "type" | "colour" | "images" | "comps" | "kit";
 
 export type Mode = "fresh" | "extract";
 
@@ -105,7 +106,7 @@ export interface KitAsset {
 
 export interface BrandState {
   runId: string;
-  input: { link: string; mode: Mode; board?: string };
+  input: { link: string; links?: string[]; brief?: string; mode: Mode; board?: string; parent?: string; note?: string; from?: string };
   company?: CompanyCard;
   refs: Reference[];
   brief?: Brief;
@@ -133,7 +134,13 @@ export type CardKind =
   | "photo"
   | "asset"
   | "lineup"
-  | "note";
+  | "note"
+  | "shot"
+  | "direction"
+  | "gen"
+  | "logo"
+  | "comp"
+  | "chat";
 
 export interface Card {
   id: string;
@@ -162,16 +169,18 @@ export type RunEvent =
   | (Base & { type: "place"; agent: AgentId; card: Card })
   | (Base & { type: "update"; agent: AgentId; id: string; patch: Partial<Card> & { data?: any } })
   | (Base & { type: "verdict"; agent: "critic"; card: string; ok: boolean; reason: string })
+  | (Base & { type: "chat"; from: "user" | "director"; text: string })
   | (Base & { type: "state"; patch: Partial<BrandState> }); // engine-side brand state, not drawn directly
 
 export const AGENTS: Record<AgentId, { name: string; colour: string }> = {
-  researcher: { name: "Researcher", colour: "#2F6BFF" },
+  researcher: { name: "Coordinator", colour: "#2F6BFF" },
   director: { name: "Art Director", colour: "#141414" },
   mark: { name: "Mark Designer", colour: "#E8590C" },
   type: { name: "Typographer", colour: "#5C7C3A" },
   colour: { name: "Colourist", colour: "#B8860B" },
-  photo: { name: "Photographer", colour: "#0E8C8C" },
+  photo: { name: "Image Maker", colour: "#0E8C8C" },
   critic: { name: "Critic", colour: "#E8441C" },
   truth: { name: "Truth check", colour: "#6B6B6B" },
   producer: { name: "Producer", colour: "#3D3DB8" },
+  composer: { name: "Composer", colour: "#C026D3" },
 };

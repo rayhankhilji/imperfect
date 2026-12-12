@@ -20,12 +20,13 @@ const GAP = 32;
 
 export const ZONES: ZoneDef[] = (() => {
   const defs: Omit<ZoneDef, "x" | "y" | "h" | "index">[] = [
-    { id: "refs", title: "References", w: 3 * 300 + 2 * GAP, cell: { w: 300, h: 260 }, cols: 3 },
-    { id: "brief", title: "Brief", w: 680, cell: { w: 680, h: 420 }, cols: 1 },
-    { id: "marks", title: "Marks", w: 3 * 300 + 2 * GAP, cell: { w: 300, h: 380 }, cols: 3 },
+    { id: "research", title: "Research", w: 3 * 360 + 2 * GAP, cell: { w: 360, h: 260 }, cols: 3 },
+    { id: "directions", title: "Directions", w: 3 * 420 + 2 * GAP, cell: { w: 420, h: 560 }, cols: 3 },
+    { id: "marks", title: "Logo", w: 4 * 260 + 3 * GAP, cell: { w: 260, h: 300 }, cols: 4 },
     { id: "type", title: "Type", w: 760, cell: { w: 760, h: 300 }, cols: 1 },
-    { id: "colour", title: "Colour", w: 560, cell: { w: 560, h: 640 }, cols: 1 },
-    { id: "photos", title: "Photography", w: 2 * 420 + GAP, cell: { w: 420, h: 300 }, cols: 2 },
+    { id: "colour", title: "Colour", w: 560, cell: { w: 560, h: 420 }, cols: 1 },
+    { id: "images", title: "Image studio", w: 3 * 420 + 2 * GAP, cell: { w: 420, h: 300 }, cols: 3 },
+    { id: "comps", title: "Compositions", w: 3 * 520 + 2 * GAP, cell: { w: 520, h: 520 }, cols: 3 },
     { id: "kit", title: "Kit", w: 4 * 260 + 3 * GAP, cell: { w: 260, h: 200 }, cols: 4 },
   ];
   let x = 0;
