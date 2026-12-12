@@ -4,6 +4,7 @@ export interface Env {
   ASSETS: Fetcher;
   ANTHROPIC_API_KEY: string;
   FAL_KEY: string;
+  AI?: any; // Workers AI: image fallback when fal is out
   MODAL_IMAGE_URL?: string; // Modal FLUX endpoint (modal/images.py); used before fal when set
   MODAL_IMAGE_KEY?: string;
   MODAL_TOKEN_ID?: string;

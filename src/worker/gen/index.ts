@@ -26,6 +26,27 @@ function pngSize(b: Uint8Array): { w: number; h: number } | null {
   return null;
 }
 
+/** Workers AI on this Cloudflare account: FLUX.1 schnell, then Leonardo Lucid Origin. */
+export async function viaWorkersAI(env: Env, prompt: string, aspect: Aspect): Promise<GenResult | null> {
+  if (!env.AI) return null;
+  const { width, height } = PX[aspect];
+  for (const [model, extra] of [["@cf/leonardo/lucid-origin", { width, height, steps: 30, guidance: 4.5 }], ["@cf/black-forest-labs/flux-1-schnell", { steps: 8 }]] as const) {
+    try {
+      const out: any = await env.AI.run(model, { prompt: prompt.slice(0, 2000), ...extra });
+      const b64 = out?.image ?? out?.result?.image;
+      if (!b64) throw new Error("no image");
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const sz = pngSize(bytes);
+      return { url: "", bytes, model, w: sz?.w ?? width, h: sz?.h ?? height };
+    } catch (e) {
+      console.warn(`[gen] ${model} failed: ${String((e as Error).message ?? e)}`);
+    }
+  }
+  return null;
+}
+
 /** FLUX on our own Modal endpoint (modal/images.py). Text-to-image only; null if not configured or it fails. */
 async function viaModal(env: Env, prompt: string, aspect: Aspect): Promise<GenResult | null> {
   if (!env.MODAL_IMAGE_URL || !env.MODAL_IMAGE_KEY) return null;
@@ -62,7 +83,7 @@ async function one(env: Env, job: Job, prompt: string, aspect: Aspect, refs?: st
   }
   // fal is out (credits, outage): fall back to our own FLUX on Modal
   if (job !== "symbol" && job !== "icon") {
-    const m = await viaModal(env, prompt, aspect);
+    const m = (await viaWorkersAI(env, prompt, aspect)) ?? (await viaModal(env, prompt, aspect));
     if (m) return m;
   }
   console.warn(`[gen] all models failed for job ${job}: ${errs.join(" | ")}`);
