@@ -114,7 +114,10 @@ export const Board = forwardRef<BoardApi, { view: View; follow: boolean; setFoll
 
   // finished: pull back to the whole board
   useEffect(() => {
-    if (view.status === "done" && follow) fitAll();
+    if (view.status !== "done" || !follow) return;
+    const f = frames.find((x) => x.z.id === "comps" && x.n) ?? frames.filter((x) => x.n).pop();
+    if (f) frame({ x: f.x - 40, y: f.y - 60, w: f.w + 80, h: Math.min(f.h + 100, 1200) }, 0.8);
+    else fitAll();
   }, [view.status]);
 
   // empty board: overview of the first zones

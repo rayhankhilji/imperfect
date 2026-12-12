@@ -33,7 +33,7 @@ function Frame({ card, children, pad = true, verdict, className = "", outline, o
         {card.data?.name || card.data?.title || card.kind} <span className="opacity-60">{card.w}×{card.h}</span>
       </div>
       <motion.div
-        className={`relative h-full w-full overflow-hidden rounded-[4px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition-shadow group-hover:shadow-[0_0_0_1px_#0D99FF] ${pad ? "p-5" : ""} ${className}`}
+        className={`relative h-full w-full overflow-hidden rounded-[4px] bg-white text-[#17171A] shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition-shadow group-hover:shadow-[0_0_0_1px_#0D99FF] ${pad ? "p-5" : ""} ${className}`}
         style={outline ? { boxShadow: "0 0 0 2px #0D99FF" } : undefined}
         animate={{ opacity: killed ? 0.55 : 1 }}
         transition={{ duration: 0.5, delay: killed ? 0.4 : 0 }}
@@ -741,9 +741,11 @@ function ChatCard({ card }: { card: Card }) {
   const d = card.data;
   const me = d.from === "user";
   return (
-    <Frame card={card} className={me ? "!bg-[#0D99FF] text-white" : ""}>
+    <Frame card={card} className={me ? "!bg-[#0D99FF]" : ""}>
+      <div className={me ? "text-white" : ""}>
       <Label className={me ? "!text-white/70" : ""}>{me ? "You" : "Art Director"}</Label>
       <div className="mt-1.5 font-ui text-[13px] leading-snug">{d.text}</div>
+      </div>
     </Frame>
   );
 }
