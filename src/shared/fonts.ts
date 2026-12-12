@@ -367,6 +367,117 @@ export const FONTS: FontEntry[] = [
       "700": "/fonts/hanken-grotesk-700.ttf"
     },
     "note": "Clean, light-feeling sans grotesk; calm, professional, understated."
+  },
+  {
+    "id": "dm-serif-display",
+    "family": "DM Serif Display",
+    "category": "display-serif",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/dm-serif-display-400.ttf"
+    },
+    "italicFile": "/fonts/dm-serif-display-400-italic.ttf",
+    "note": "Fat high-contrast Didone display serif; luxe, editorial, poster-ready (single weight 400, italic available)."
+  },
+  {
+    "id": "archivo-black",
+    "family": "Archivo Black",
+    "category": "display",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/archivo-black-400.ttf"
+    },
+    "note": "Heavy black grotesque; loud, compact, poster and sticker energy (single weight)."
+  },
+  {
+    "id": "anton",
+    "family": "Anton",
+    "category": "display",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/anton-400.ttf"
+    },
+    "note": "Tall condensed gothic; huge cropped vertical headlines, sports/poster energy (single weight)."
+  },
+  {
+    "id": "bebas-neue",
+    "family": "Bebas Neue",
+    "category": "display",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/bebas-neue-400.ttf"
+    },
+    "note": "Condensed all-caps display; punchy labels and stacked headlines (single weight, caps only)."
+  },
+  {
+    "id": "young-serif",
+    "family": "Young Serif",
+    "category": "display-serif",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/young-serif-400.ttf"
+    },
+    "note": "Warm chunky old-style serif; friendly, characterful, heritage-meets-modern (single weight)."
+  },
+  {
+    "id": "rubik-mono-one",
+    "family": "Rubik Mono One",
+    "category": "display",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/rubik-mono-one-400.ttf"
+    },
+    "note": "Wide heavy monospaced display; blocky, loud, techno-brutalist (single weight)."
+  },
+  {
+    "id": "bowlby-one",
+    "family": "Bowlby One",
+    "category": "display",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/bowlby-one-400.ttf"
+    },
+    "note": "Fat rounded retro poster face; playful, heavy, sticker-like (single weight)."
+  },
+  {
+    "id": "gloock",
+    "family": "Gloock",
+    "category": "display-serif",
+    "weights": [
+      400
+    ],
+    "files": {
+      "400": "/fonts/gloock-400.ttf"
+    },
+    "note": "High-contrast sharp display serif; dramatic, fashion/editorial headlines (single weight)."
+  },
+  {
+    "id": "space-mono",
+    "family": "Space Mono",
+    "category": "mono",
+    "weights": [
+      400,
+      700
+    ],
+    "files": {
+      "400": "/fonts/space-mono-400.ttf",
+      "700": "/fonts/space-mono-700.ttf"
+    },
+    "note": "Quirky geometric monospace; retro-futurist labels and captions."
   }
 ]
 
