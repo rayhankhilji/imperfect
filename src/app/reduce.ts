@@ -4,8 +4,13 @@ export interface CursorState {
   agent: AgentId;
   x: number;
   y: number;
-  think?: { text: string; at: number };
-  lastAt: number;
+  /** counts move events; the cursor simulation retargets when it changes */
+  mv: number;
+  /** id of the card this agent is currently working on (drives idle drifting) */
+  card?: string;
+  think?: { text: string; at: number; wall: number };
+  lastAt: number; // run clock, seconds
+  wall: number; // wall clock ms of the last event from this agent
 }
 
 export interface Verdict {
@@ -14,10 +19,17 @@ export interface Verdict {
   at: number;
 }
 
+export interface ChatLine {
+  from: "user" | "director";
+  text: string;
+  t: number;
+}
+
 export interface View {
   cards: Card[];
   cursors: Partial<Record<AgentId, CursorState>>;
   verdicts: Record<string, Verdict>;
+  chats: ChatLine[];
   stage: string;
   pct: number;
   status: "idle" | "running" | "done" | "error";
@@ -33,6 +45,7 @@ export const emptyView = (): View => ({
   cards: [],
   cursors: {},
   verdicts: {},
+  chats: [],
   stage: "",
   pct: 0,
   status: "idle",
@@ -41,8 +54,11 @@ export const emptyView = (): View => ({
   t: 0,
 });
 
+const now = () => Date.now();
+
 export function apply(v: View, e: RunEvent): View {
   const n: View = { ...v, log: v.log.length > 400 ? [...v.log.slice(-300), e] : [...v.log, e], t: e.t };
+  const cur = (agent: AgentId, x = 0, y = 0): CursorState => v.cursors[agent] ?? { agent, x, y, mv: 0, lastAt: e.t, wall: now() };
   switch (e.type) {
     case "run":
       n.status = e.status === "started" ? "running" : e.status;
@@ -54,28 +70,40 @@ export function apply(v: View, e: RunEvent): View {
       n.pct = e.pct;
       break;
     case "move": {
-      const c = v.cursors[e.agent];
-      n.cursors = { ...v.cursors, [e.agent]: { ...(c ?? {}), agent: e.agent, x: e.x, y: e.y, lastAt: e.t } };
+      const c = cur(e.agent);
+      n.cursors = { ...v.cursors, [e.agent]: { ...c, x: e.x, y: e.y, mv: c.mv + 1, lastAt: e.t, wall: now() } };
       break;
     }
     case "think": {
-      const c = v.cursors[e.agent] ?? { agent: e.agent, x: 0, y: 0, lastAt: e.t };
-      n.cursors = { ...v.cursors, [e.agent]: { ...c, think: { text: e.text, at: e.t }, lastAt: e.t } };
+      const c = cur(e.agent);
+      n.cursors = { ...v.cursors, [e.agent]: { ...c, think: { text: e.text, at: e.t, wall: now() }, lastAt: e.t, wall: now() } };
       break;
     }
     case "place": {
       const others = v.cards.filter((c) => c.id !== e.card.id);
       n.cards = [...others, e.card];
       n.focus = { x: e.card.x, y: e.card.y, w: e.card.w, h: e.card.h, at: e.t };
+      const cx = e.card.x + e.card.w * 0.5,
+        cy = e.card.y + e.card.h * 0.45;
+      const c = cur(e.agent, cx, cy);
+      const fresh = !v.cursors[e.agent];
+      n.cursors = { ...v.cursors, [e.agent]: { ...c, ...(fresh ? { x: cx, y: cy, mv: c.mv + 1 } : {}), card: e.card.id, lastAt: e.t, wall: now() } };
       break;
     }
-    case "update":
-      n.cards = v.cards.map((c) =>
-        c.id === e.id ? { ...c, ...e.patch, data: e.patch.data ? { ...c.data, ...e.patch.data } : c.data } : c,
-      );
+    case "update": {
+      n.cards = v.cards.map((c) => (c.id === e.id ? { ...c, ...e.patch, data: e.patch.data ? { ...c.data, ...e.patch.data } : c.data } : c));
+      const c = v.cursors[e.agent];
+      if (c) n.cursors = { ...v.cursors, [e.agent]: { ...c, card: e.id, lastAt: e.t, wall: now() } };
       break;
-    case "verdict":
+    }
+    case "verdict": {
       n.verdicts = { ...v.verdicts, [e.card]: { ok: e.ok, reason: e.reason, at: e.t } };
+      const c = v.cursors[e.agent];
+      if (c) n.cursors = { ...v.cursors, [e.agent]: { ...c, card: e.card, lastAt: e.t, wall: now() } };
+      break;
+    }
+    case "chat":
+      n.chats = [...v.chats, { from: e.from, text: e.text, t: e.t }];
       break;
     case "state":
       n.state = { ...v.state, ...e.patch };

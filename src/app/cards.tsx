@@ -1,74 +1,74 @@
 import { motion } from "motion/react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Card } from "../shared/types";
 import type { Verdict } from "./reduce";
 
-const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+export const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+/** What cards can do: choose a direction, fork a composition. Provided by the run page. */
+export interface RunActions {
+  runId?: string;
+  readOnly?: boolean;
+  choose?: (index: number) => void;
+  fork?: (cardId: string, note: string) => Promise<void> | void;
+}
+export const ActionsCtx = createContext<RunActions>({});
 
 export function Label({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`font-mono text-[10px] uppercase tracking-[0.08em] text-ink/50 ${className}`}>{children}</div>;
+  return <div className={`font-ui text-[10px] font-medium uppercase tracking-[0.07em] text-black/45 ${className}`}>{children}</div>;
 }
 
-function Frame({ card, children, pad = true, verdict, className = "" }: { card: Card; children: React.ReactNode; pad?: boolean; verdict?: Verdict; className?: string }) {
+function Frame({ card, children, pad = true, verdict, className = "", outline, overlay }: { card: Card; children: React.ReactNode; pad?: boolean; verdict?: Verdict; className?: string; outline?: boolean; overlay?: React.ReactNode }) {
   const killed = verdict && !verdict.ok;
   return (
     <motion.div
-      className="absolute"
+      className="group absolute"
       style={{ left: card.x, top: card.y, width: card.w, height: card.h }}
-      initial={reduced ? false : { opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: "spring", stiffness: 120, damping: 20 }}
+      initial={reduced ? false : { opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ type: "spring", stiffness: 220, damping: 26 }}
     >
+      <div className="font-ui pointer-events-none absolute -top-[18px] left-0 hidden whitespace-nowrap text-[10px] text-[#0D99FF] group-hover:block" style={{ transform: "scale(var(--inv,1))", transformOrigin: "0 100%" }}>
+        {card.data?.name || card.data?.title || card.kind} <span className="opacity-60">{card.w}×{card.h}</span>
+      </div>
       <motion.div
-        className={`relative h-full w-full overflow-hidden rounded-[6px] border bg-paper-2 ${pad ? "p-5" : ""} ${className} ${verdict?.ok ? "border-ink" : "border-hair"}`}
-        animate={{ opacity: killed ? 0.38 : 1 }}
-        transition={{ duration: 0.6, delay: killed ? 0.5 : 0 }}
+        className={`relative h-full w-full overflow-hidden rounded-[4px] bg-white shadow-[0_0_0_1px_rgba(0,0,0,.07),0_1px_2px_rgba(0,0,0,.05)] transition-shadow group-hover:shadow-[0_0_0_1px_#0D99FF] ${pad ? "p-5" : ""} ${className}`}
+        style={outline ? { boxShadow: "0 0 0 2px #0D99FF" } : undefined}
+        animate={{ opacity: killed ? 0.55 : 1 }}
+        transition={{ duration: 0.5, delay: killed ? 0.4 : 0 }}
       >
         {children}
+        {verdict && <VerdictStrip v={verdict} />}
       </motion.div>
-      {verdict && <VerdictMark v={verdict} w={card.w} h={card.h} />}
+      {killed && <Strike w={card.w} h={card.h} />}
+      {overlay}
     </motion.div>
   );
 }
 
-function VerdictMark({ v, w, h }: { v: Verdict; w: number; h: number }) {
-  if (v.ok)
-    return (
-      <motion.div
-        className="absolute -bottom-9 left-0 right-0 flex items-start gap-2 font-mono text-[11px] leading-snug text-ink"
-        initial={{ opacity: 0, y: -4 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <span className="mt-[3px] inline-block h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--critic)]" style={{ background: "#141414" }} />
-        <span>
-          <b className="font-medium">Approved.</b> {v.reason}
-        </span>
-      </motion.div>
-    );
+function Strike({ w, h }: { w: number; h: number }) {
   return (
-    <>
-      <svg className="pointer-events-none absolute inset-0 overflow-visible" width={w} height={h}>
-        <motion.line
-          x1={-10}
-          y1={-10}
-          x2={w + 10}
-          y2={h + 10}
-          stroke="#E8441C"
-          strokeWidth={1.25}
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.45, ease: [0.7, 0, 0.3, 1] }}
-        />
-      </svg>
-      <motion.div
-        className="absolute -bottom-9 left-0 right-0 font-mono text-[11px] leading-snug text-[#E8441C]"
-        initial={{ opacity: 0, y: -4 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35 }}
-      >
-        Killed. {v.reason}
-      </motion.div>
-    </>
+    <svg className="pointer-events-none absolute inset-0 overflow-visible" width={w} height={h}>
+      <motion.line x1={0} y1={0} x2={w} y2={h} stroke="#F24822" strokeWidth={1.5} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, ease: [0.7, 0, 0.3, 1] }} />
+      <motion.line x1={w} y1={0} x2={0} y2={h} stroke="#F24822" strokeWidth={1.5} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.45, delay: 0.1, ease: [0.7, 0, 0.3, 1] }} />
+    </svg>
+  );
+}
+
+function VerdictStrip({ v }: { v: Verdict }) {
+  return (
+    <motion.div
+      className={`font-ui absolute inset-x-0 bottom-0 flex items-start gap-1.5 border-t px-3 py-2 text-[11px] leading-snug ${v.ok ? "border-black/10 bg-white/95 text-black/75" : "border-[#F24822]/25 bg-[#FFF3F0]/95 text-[#C4361A]"}`}
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: v.ok ? 0 : 0.35 }}
+    >
+      <span className="mt-[3px] inline-block h-[7px] w-[7px] shrink-0 rounded-full" style={{ background: v.ok ? "#14AE5C" : "#F24822" }} />
+      <span>
+        <b className="font-semibold">{v.ok ? "Approved" : "Killed"}</b> · {v.reason}
+      </span>
+    </motion.div>
   );
 }
 
@@ -334,40 +334,6 @@ function TypeCard({ card }: { card: Card }) {
   );
 }
 
-function PaletteCard({ card }: { card: Card }) {
-  const d = card.data;
-  const cs: any[] = d.colours ?? [];
-  return (
-    <Frame card={card} pad={false}>
-      <div className="px-5 pt-4">
-        <Label>Palette · one accent</Label>
-      </div>
-      <div className="mt-3 flex flex-col gap-[6px] px-5">
-        {cs.map((c, i) => (
-          <motion.div
-            key={c.hex + i}
-            className="flex h-[104px] items-end justify-between rounded-[4px] p-3"
-            style={{ background: c.hex, color: lum(c.hex) > 0.45 ? "#141414" : "#F2F1EC", boxShadow: c.role === "paper" ? "inset 0 0 0 1px rgba(20,20,20,.12)" : undefined }}
-            initial={reduced ? false : { opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.25 + i * 0.28, type: "spring", stiffness: 90, damping: 16 }}
-          >
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.08em] opacity-70">{c.role}</div>
-              <div className="mt-0.5 text-[15px] font-medium">{c.name}</div>
-            </div>
-            <div className="text-right font-mono text-[11px] leading-tight">
-              <div>{c.hex.toUpperCase()}</div>
-              {c.role !== "paper" && c.role !== "fog" && <div className="opacity-70">{c.contrast?.toFixed(1)}:1 {c.contrast >= 7 ? "AAA" : c.contrast >= 4.5 ? "AA" : c.contrast >= 3 ? "AA large" : ""}</div>}
-            </div>
-          </motion.div>
-        ))}
-      </div>
-      {d.rationale && <div className="px-5 pt-3 text-[12.5px] leading-snug text-ink/70">{d.rationale}</div>}
-    </Frame>
-  );
-}
-
 function PhotoCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
   const d = card.data;
   const src = d.treated || d.src;
@@ -484,7 +450,305 @@ function LineupCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
   );
 }
 
-export function CardView({ card, verdict }: { card: Card; verdict?: Verdict }) {
+export function lum(hex: string) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6), 16);
+  const r = (n >> 16) & 255,
+    g = (n >> 8) & 255,
+    b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+// ---------- v2 cards ----------
+
+function PaletteCard({ card }: { card: Card }) {
+  const d = card.data;
+  const cs: any[] = d.colours ?? d.palette ?? [];
+  const cols = cs.length > 4 ? 2 : 1;
+  return (
+    <Frame card={card} pad={false}>
+      <div className="flex h-full flex-col">
+        <div className="flex items-baseline justify-between px-4 pb-2 pt-3">
+          <Label>Palette</Label>
+          <Label>{cs.length} colours</Label>
+        </div>
+        <div className="grid min-h-0 flex-1 gap-1.5 px-4" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: "1fr" }}>
+          {cs.map((c, i) => (
+            <motion.div
+              key={c.hex + i}
+              className="flex items-end justify-between rounded-[3px] p-2.5"
+              style={{ background: c.hex, color: lum(c.hex) > 0.5 ? "#17171A" : "#F4F2EC", boxShadow: lum(c.hex) > 0.9 ? "inset 0 0 0 1px rgba(0,0,0,.1)" : undefined }}
+              initial={reduced ? false : { opacity: 0, x: -24 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.15 + i * 0.16, type: "spring", stiffness: 110, damping: 18 }}
+            >
+              <div className="min-w-0">
+                <div className="font-ui text-[9.5px] uppercase tracking-[0.07em] opacity-65">{c.role}</div>
+                <div className="truncate font-ui text-[13px] font-medium">{c.name}</div>
+              </div>
+              <div className="shrink-0 text-right font-mono text-[10px] leading-tight">
+                <div>{String(c.hex).toUpperCase()}</div>
+                {typeof c.contrast === "number" && <div className="opacity-70">{c.contrast.toFixed(1)}:1</div>}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+        <div className="px-4 pb-3 pt-2.5 font-ui text-[11.5px] leading-snug text-black/60">{d.rationale}</div>
+      </div>
+    </Frame>
+  );
+}
+
+function ShotCard({ card }: { card: Card }) {
+  const d = card.data;
+  return (
+    <Frame card={card} pad={false}>
+      <div className="flex h-full flex-col">
+        <div className="flex h-7 shrink-0 items-center gap-1.5 border-b border-black/[.07] bg-[#F5F5F4] px-2.5">
+          <span className="h-[7px] w-[7px] rounded-full bg-black/15" />
+          <span className="h-[7px] w-[7px] rounded-full bg-black/15" />
+          <span className="h-[7px] w-[7px] rounded-full bg-black/15" />
+          <span className="ml-2 truncate font-ui text-[10px] text-black/45">{d.src}</span>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden bg-[#EFEEEA]">{d.url ? <motion.img initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} src={d.url} alt="" className="h-full w-full object-cover object-top" /> : <div className="shimmer h-full w-full" />}</div>
+        <div className="shrink-0 border-t border-black/[.07] px-3 py-2 font-ui text-[11.5px] font-medium">{d.title}</div>
+      </div>
+    </Frame>
+  );
+}
+
+function DirectionCard({ card }: { card: Card }) {
+  const d = card.data;
+  const act = useContext(ActionsCtx);
+  const [picked, setPicked] = useState(false);
+  const chosen = d.chosen || picked;
+  const pal: any[] = d.palette ?? [];
+  return (
+    <Frame card={card} pad={false} outline={chosen} className={d.chosen === false ? "opacity-70" : ""}>
+      <div className="flex h-full flex-col">
+        <div className="flex h-[76px] shrink-0">
+          {pal.map((c, i) => (
+            <motion.div key={c.hex + i} className="flex flex-1 items-end p-1.5" style={{ background: c.hex }} initial={reduced ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: 0.1 + i * 0.07 }}>
+              <span className="font-mono text-[8.5px] uppercase" style={{ color: lum(c.hex) > 0.5 ? "#17171A" : "#F4F2EC", opacity: 0.7 }}>{pal.length <= 5 ? c.hex : ""}</span>
+            </motion.div>
+          ))}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col px-5 pt-4">
+          <div className="flex items-center justify-between">
+            <Label>Direction {String((d.index ?? 0) + 1).padStart(2, "0")}</Label>
+            {chosen && <span className="font-ui flex items-center gap-1 rounded-full bg-[#0D99FF] px-2 py-[2px] text-[10px] font-medium text-white">✓ Chosen</span>}
+          </div>
+          <div className="mt-1.5 font-display text-[30px] font-semibold leading-[1.05] tracking-[-0.025em]">{d.name}</div>
+          <div className="mt-2 font-ui text-[13px] leading-[1.4] text-black/80">{d.idea}</div>
+          <div className="mt-3 font-ui text-[11.5px] leading-[1.45] text-black/50">{d.world}</div>
+          <div className="mt-4 grid grid-cols-[64px_1fr] gap-y-2 font-ui text-[11.5px]">
+            <Label className="pt-px">Type</Label>
+            <div>{d.type?.display} <span className="text-black/45">· {d.type?.feel}</span></div>
+            <Label className="pt-px">Logo</Label>
+            <div>{d.logoIdea}</div>
+            <Label className="pt-px">Imagery</Label>
+            <div>{d.imagery?.kind} <span className="text-black/45">· {d.imagery?.recipe}</span></div>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-1">
+            {(d.graphics ?? []).slice(0, 4).map((g: string) => (
+              <span key={g} className="rounded-[3px] bg-black/[.05] px-1.5 py-[2px] font-ui text-[10.5px] text-black/65">{g}</span>
+            ))}
+          </div>
+          <div className="mt-auto flex items-center justify-between pb-4 pt-3">
+            <div className="flex flex-wrap gap-x-2 font-ui text-[10.5px] text-[#C4361A]">
+              {(d.never ?? []).slice(0, 3).map((n: string) => <span key={n} className="line-through decoration-1">{n}</span>)}
+            </div>
+            {!chosen && !act.readOnly && act.choose && (
+              <button
+                onClick={() => {
+                  setPicked(true);
+                  act.choose?.(d.index ?? 0);
+                }}
+                className="font-ui rounded-[5px] bg-[#0D99FF] px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-[#0A87E0]"
+              >
+                Choose
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+function GenCard({ card }: { card: Card }) {
+  const d = card.data;
+  return (
+    <Frame card={card} pad={false} className="!bg-[#ECEBE7]">
+      {d.url ? (
+        <motion.img
+          key={d.url}
+          src={d.url}
+          alt={d.prompt}
+          className="h-full w-full object-cover"
+          initial={reduced ? false : { filter: "blur(22px) saturate(.3) brightness(1.3)", scale: 1.08 }}
+          animate={d.developing ? { filter: "blur(16px) saturate(.4) brightness(1.25)", scale: 1.08 } : { filter: "blur(0px) saturate(1) brightness(1)", scale: 1 }}
+          transition={{ duration: 1.8, ease: [0.3, 0, 0.2, 1] }}
+        />
+      ) : (
+        <div className="shimmer h-full w-full" />
+      )}
+      {d.developing && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <span className="font-ui flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] text-white backdrop-blur"><span className="h-1.5 w-1.5 animate-[blink_1s_infinite] rounded-full bg-white" />Developing</span>
+        </div>
+      )}
+      <div className="font-ui absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pb-2.5 pt-8 text-white">
+        <div className="line-clamp-2 text-[11px] leading-snug opacity-95">{d.prompt}</div>
+        <div className="mt-1 flex gap-2 text-[9.5px] uppercase tracking-[0.07em] opacity-60"><span>{d.job}</span><span>{String(d.model ?? "").split("/").pop()}</span></div>
+      </div>
+    </Frame>
+  );
+}
+
+function LogoCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
+  const d = card.data;
+  const killed = (verdict && !verdict.ok) || !!d.killed;
+  const reason = typeof d.killed === "string" ? d.killed : verdict?.reason;
+  const v: Verdict | undefined = verdict ?? (killed ? { ok: false, reason: reason ?? "", at: 0 } : undefined);
+  return (
+    <Frame card={card} pad={false} verdict={v}>
+      <div className="flex items-center justify-between px-3.5 pt-3">
+        <Label>{card.id.toUpperCase()}</Label>
+        <Label>{d.name}</Label>
+      </div>
+      <div className="mx-auto mt-3 h-[170px] w-[170px]">
+        {d.svg ? (
+          <DrawSvg svg={d.svg} colour={killed ? "#9A9A9A" : "#1B1A17"} />
+        ) : d.url ? (
+          <img src={d.url} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <div className="relative flex h-full w-full items-center justify-center">
+            <div className="shimmer absolute inset-4 rounded-full opacity-70" />
+            <span className="font-ui relative text-[10px] uppercase tracking-[0.07em] text-black/45">drawing…</span>
+          </div>
+        )}
+      </div>
+      {d.svg && !killed && (
+        <div className="absolute left-3.5 top-[52px] flex flex-col items-start gap-2">
+          {[16, 24].map((s) => <div key={s} className="svg-fill" style={{ width: s, height: s }} dangerouslySetInnerHTML={{ __html: d.svg }} />)}
+        </div>
+      )}
+    </Frame>
+  );
+}
+
+function CompCard({ card }: { card: Card }) {
+  const d = card.data;
+  const act = useContext(ActionsCtx);
+  const [pop, setPop] = useState<DOMRect | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
+  return (
+    <Frame card={card} pad={false} className="!bg-[#ECEBE7]">
+      {d.url ? (
+        <motion.img
+          key={d.url}
+          src={d.url}
+          alt={d.name}
+          className="h-full w-full object-cover"
+          initial={reduced ? false : { filter: "blur(18px)", opacity: 0.6 }}
+          animate={d.developing ? { filter: "blur(14px)", opacity: 0.8 } : { filter: "blur(0px)", opacity: 1 }}
+          transition={{ duration: 1.4, ease: [0.3, 0, 0.2, 1] }}
+        />
+      ) : (
+        <div className="shimmer h-full w-full" />
+      )}
+      {d.developing && <div className="font-ui absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10.5px] text-white backdrop-blur"><span className="h-1.5 w-1.5 animate-[blink_1s_infinite] rounded-full bg-white" />Compositing</div>}
+      <div className="font-ui absolute left-3 bottom-3 flex items-center gap-1.5 rounded-[4px] bg-black/60 px-2 py-1 text-[10.5px] text-white backdrop-blur transition-opacity group-hover:opacity-0">
+        {d.name}{d.experiment ? <span className="opacity-60">· exp {d.experiment}</span> : null}
+      </div>
+      {!d.developing && d.url && (
+        <div className="font-ui absolute bottom-3 left-3 right-3 flex items-center gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+          {!act.readOnly && act.fork && (
+            <button ref={btn} onClick={() => setPop(btn.current!.getBoundingClientRect())} className="flex items-center gap-1.5 rounded-[5px] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-black shadow-md hover:bg-[#F2F2F2]">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3"><circle cx="3" cy="2.5" r="1.3"/><circle cx="3" cy="9.5" r="1.3"/><circle cx="9" cy="4.5" r="1.3"/><path d="M3 3.8v4.4M9 5.8c0 2-6 .8-6 2.4"/></svg>
+              Fork
+            </button>
+          )}
+          <a href={d.url} target="_blank" rel="noreferrer" className="rounded-[5px] bg-black/70 px-2.5 py-1.5 text-[11.5px] font-medium text-white backdrop-blur hover:bg-black/85">Open full size</a>
+        </div>
+      )}
+      {pop && <ForkPopover anchor={pop} onClose={() => setPop(null)} onSubmit={(note) => act.fork?.(card.id, note)} />}
+    </Frame>
+  );
+}
+
+function ForkPopover({ anchor, onClose, onSubmit }: { anchor: DOMRect; onClose: () => void; onSubmit: (note: string) => Promise<void> | void }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    ref.current?.focus();
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+  const W = 288;
+  const left = Math.max(8, Math.min(innerWidth - W - 8, anchor.left));
+  const top = anchor.top - 8 > 170 ? undefined : anchor.bottom + 8;
+  return createPortal(
+    <div className="ui fixed inset-0 z-[100]" onPointerDown={onClose}>
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        className="absolute rounded-[10px] border border-line bg-panel p-3 shadow-[0_12px_40px_rgba(0,0,0,.5)]"
+        style={{ left, width: W, ...(top !== undefined ? { top } : { bottom: innerHeight - anchor.top + 8 }) }}
+      >
+        <div className="text-[12px] font-semibold text-txt">Fork this composition</div>
+        <div className="mt-0.5 text-[11px] text-dim">Starts a new branch that reuses everything so far.</div>
+        <textarea
+          ref={ref}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && note.trim()) {
+              setBusy(true);
+              Promise.resolve(onSubmit(note.trim())).finally(() => setBusy(false));
+            }
+          }}
+          placeholder="What should change?"
+          rows={3}
+          className="mt-2.5 w-full resize-none rounded-[6px] border border-line bg-canvas px-2.5 py-2 text-[12px] text-txt outline-none placeholder:text-dimmer focus:border-sel"
+        />
+        <div className="mt-2.5 flex justify-end gap-1.5">
+          <button onClick={onClose} className="rounded-[6px] px-2.5 py-1.5 text-[12px] text-dim hover:bg-hover">Cancel</button>
+          <button
+            disabled={!note.trim() || busy}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onSubmit(note.trim());
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="rounded-[6px] bg-sel px-3 py-1.5 text-[12px] font-medium text-white disabled:opacity-40"
+          >
+            {busy ? "Forking…" : "Fork"}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function ChatCard({ card }: { card: Card }) {
+  const d = card.data;
+  const me = d.from === "user";
+  return (
+    <Frame card={card} className={me ? "!bg-[#0D99FF] text-white" : ""}>
+      <Label className={me ? "!text-white/70" : ""}>{me ? "You" : "Art Director"}</Label>
+      <div className="mt-1.5 font-ui text-[13px] leading-snug">{d.text}</div>
+    </Frame>
+  );
+}
+
+function CardViewInner({ card, verdict }: { card: Card; verdict?: Verdict }) {
   switch (card.kind) {
     case "company":
       return <CompanyCard card={card} />;
@@ -504,16 +768,21 @@ export function CardView({ card, verdict }: { card: Card; verdict?: Verdict }) {
       return <AssetCard card={card} />;
     case "lineup":
       return <LineupCard card={card} verdict={verdict?.ok ? undefined : verdict} />;
+    case "shot":
+      return <ShotCard card={card} />;
+    case "direction":
+      return <DirectionCard card={card} />;
+    case "gen":
+      return <GenCard card={card} />;
+    case "logo":
+      return <LogoCard card={card} verdict={verdict} />;
+    case "comp":
+      return <CompCard card={card} />;
+    case "chat":
+      return <ChatCard card={card} />;
     default:
       return <NoteCard card={card} />;
   }
 }
 
-export function lum(hex: string) {
-  const h = hex.replace("#", "");
-  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h.slice(0, 6), 16);
-  const r = (n >> 16) & 255,
-    g = (n >> 8) & 255,
-    b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-}
+export const CardView = memo(CardViewInner);
