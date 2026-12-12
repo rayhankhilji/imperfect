@@ -31,7 +31,7 @@ export const ZONES: ZoneDef[] = (() => {
   ];
   let x = 0;
   return defs.map((d, i) => {
-    const z: ZoneDef = { ...d, x, y: TOP, h: 1500, index: String(i + 1).padStart(2, "0") };
+    const z: ZoneDef = { ...d, x, y: TOP, h: 2300, index: String(i + 1).padStart(2, "0") };
     x += d.w + 180;
     return z;
   });
@@ -39,7 +39,7 @@ export const ZONES: ZoneDef[] = (() => {
 
 export const BOARD = {
   w: ZONES[ZONES.length - 1].x + ZONES[ZONES.length - 1].w,
-  h: TOP + 1500,
+  h: TOP + 2300,
 };
 
 export function zone(id: ZoneId): ZoneDef {

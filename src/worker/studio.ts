@@ -15,7 +15,9 @@ import { screenshot } from "./sources/screenshot";
 import { pickRefs } from "./taste/library";
 import { LOOKS, IMAGE_RULES } from "./gen/looks";
 import { handoverMd } from "./mcp/handover";
-import { generate, symbolCandidates, PROMPT_GUIDE } from "./gen";
+import { generate, symbolCandidates, PROMPT_GUIDE, mockup } from "./gen";
+import { falUpload } from "./gen/fal";
+import { buildBoard, budgetOf, inlineMark } from "./compose/board";
 import { renderComp, COMP_GUIDE } from "./compose";
 import { sanitizeSvg } from "./render/sanitize";
 import { rasterize } from "./render/raster";
@@ -29,6 +31,20 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** One pixel-heavy job at a time per isolate. Several runs can share one isolate's 128 MB,
  *  so decoding and rendering are queued here instead of happening all at once. */
 let lane: Promise<unknown> = Promise.resolve();
+/** Tells that make a brand look generated. Every critic hunts for them; any hit is a reject. */
+const KILL_LIST = [
+  "a literal metaphor of the name or the product (a bird for 'Bird', a cloud for a cloud company)",
+  "an image that depicts the product, its name or its category",
+  "fake cursors, selection boxes, frames around words, UI chrome used as decoration",
+  "dark moody cinematic renders, charred or burnt textures, teal-and-orange",
+  "more than one accent colour fighting for attention; untinted pure grey neutrals",
+  "default bold condensed type doing all the work",
+  "the same slogan or the same image repeated across pieces",
+  "a stock shape as the mark (plain circle, generic leaf, globe, lightbulb, swoosh) or anything resembling a real brand's logo",
+  "a bento grid of equal tiles with no scale contrast",
+  "copy on more than three pieces",
+];
+
 function heavy<T>(fn: () => T | Promise<T>): Promise<T> {
   const next = lane.then(fn, fn);
   lane = next.catch(() => {});
@@ -423,6 +439,15 @@ const DIRECTION_SCHEMA = S.obj({
   logoIdea: S.str("one sentence: what the symbol is and why"),
   never: S.arr(S.str(), "4-6 things this direction must never do"),
   refs: S.arr(S.str(), "ids of the references this direction borrows from"),
+  rule: S.str("the idea written as a rule the whole system obeys, e.g. 'everything is built from one 8px stroke' or 'every image is seen through frosted glass'"),
+  register: S.str("2-3 words: where the brand sits, e.g. 'quiet technical', 'warm editorial', 'loud playful'"),
+  layout: S.enum(["collage", "swiss", "editorial"]),
+  line: S.str("the one voice line, 5 words max, said once, never a slogan pun on the name"),
+  descriptor: S.str("2-4 lowercase words: what the company is, plainly"),
+  hero: S.str("#RRGGBB: the ONE hero colour from the palette; everything else is tinted neutrals and at most one support colour"),
+  markGrammar: S.enum(["solid", "inline", "outline"]),
+  treatment: S.enum(["grain", "duotone", "halftone", "dither"]),
+  ui: S.obj({ title: S.str("a real screen title from the product"), rows: S.arr(S.obj({ label: S.str("a real item from the product, 2-5 words"), status: S.str("one word") }), "exactly 4"), prompt: S.str("placeholder text for the product's input, 3-7 words") }),
 });
 
 async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promise<Direction[]> {
@@ -470,6 +495,8 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
         "graphics: 4-8 layering moves the Composer can build, each concrete enough to draw.",
         "The references show the level of craft to reach; the peers show what to avoid looking like. Fonts by id from the list. If the client said what they want, that wins.",
         "If there is a client taste profile, it is what this client has chosen and rejected before: lean towards it, and use the braver route to test one new thing.",
+        "Each route is a brand genome, and every field is a decision: rule = the idea as a rule the system obeys; register; layout = the composition logic (collage: overlapping layers at mixed scales; swiss: strict grid, one huge element against quiet tiles; editorial: one giant image and a line of display type); line = the one voice line, used once; hero = ONE hero colour, with neutrals tinted toward it and at most one support colour; markGrammar = how the mark is constructed (solid, inline: concentric construction lines, outline); treatment = the one code treatment the images get; ui = a real screen from the product (real item names, not lorem). The image world never depicts the product, the name, the category or a literal metaphor of the name.",
+        `Before answering, write the three genomes, then kill the weakest on paper and replace it with a stronger one. Never ship any of these tells: ${KILL_LIST.join("; ")}.`,
         "notes: your notes for the whole team, pinned to the board: what to take from each reference and why, what in the peers to stay away from, and what this brand must feel like whatever route wins. Every designer reads them before each choice.",
       ].join("\n\n"),
       content,
@@ -539,6 +566,12 @@ function fixDirection(d: Direction): Direction {
   const paper = d.grounds!.map((h) => d.palette.find((x) => x.hex === h && x !== ink)).find((x) => x && contrast(ink.hex, x.hex) >= 4.5) ?? [...d.palette].sort((a, b) => L(b.hex) - L(a.hex))[0];
   const loud = d.palette.filter((x) => x !== ink && x !== paper).sort((a, b) => sat(b.hex) - sat(a.hex));
   for (const x of d.palette) x.role = x === ink ? "ink" : x === paper ? "paper" : x === loud[0] ? "primary" : x === loud[1] ? "accent" : "secondary";
+  // genome defaults
+  if (!d.hero || !hexes.includes(d.hero.toUpperCase())) d.hero = (loud[0] ?? d.palette[0]).hex;
+  else d.hero = d.hero.toUpperCase();
+  if (!["collage", "swiss", "editorial"].includes(d.layout as any)) d.layout = "collage";
+  if (!["solid", "inline", "outline"].includes(d.markGrammar as any)) d.markGrammar = "solid";
+  if (!["grain", "duotone", "halftone", "dither"].includes(d.treatment as any)) d.treatment = "grain";
   return d;
 }
 
@@ -581,6 +614,7 @@ async function build(c: Ctx, company: CompanyCard, d: Direction, redo: { logo: b
   c.state.logo = lg;
   await c.save();
   await compose(c, company, d, lg, gens, compNote);
+  await board(c, company, d, lg, gens);
   await produce(c, company, d, lg);
 }
 
@@ -764,7 +798,7 @@ async function images(c: Ctx, company: CompanyCard, d: Direction): Promise<GenIm
         (look ? `\nThe look (how real studios make this kind of picture): ${look.name}. Template: ${look.prompt}. Built from layers: ${look.layers}. Goes wrong when: ${look.avoid}` : "") +
         (c.state.ledger?.length ? `\nThe Director's notes:\n- ${c.state.ledger.join("\n- ")}` : "") +
         (c.state.profile ? `\nClient taste profile: ${c.state.profile}` : "") +
-        `\n\nsays: one sentence on what these images tell the audience. images: exactly 5; the first is the hero (16:9 or 3:2). layer: how the Composer will use it (full-bleed ground, cut-out object, framed inset, texture overlay, repeated tile...).`,
+        `\n\nsays: one sentence on what these images tell the audience. images: exactly 5, in this order: 1 the mood world (the hero, 16:9 or 3:2); 2 a texture or material close-up; 3 ONE sculptural subject, isolated on a plain flat background, strong silhouette, that still reads in pure black and white (it will be dithered and turned to ASCII); 4 a wide landscape or place with a big quiet sky or ground (an app icon and the logo sit on it); 5 a surprise that still belongs. Hard rule: no image depicts the product, its name, its category, or a literal metaphor of the name. layer: how the Composer will use it (full-bleed ground, cut-out object, framed inset, texture overlay, repeated tile...).`,
       schema: S.obj({
         says: S.str(),
         images: S.arr(
@@ -818,7 +852,7 @@ async function images(c: Ctx, company: CompanyCard, d: Direction): Promise<GenIm
       area,
       ask<{ frames: { id: string; ok: boolean; reason: string; ask: string }[] }>(c.env, {
         effort: "low",
-        system: "You are the image critic. Reject an image if it looks like generic AI imagery (glossy plastic, teal-and-orange, evenly sharp stock, moody dark cinematic lighting, cliché), has text, letters, logos or fake UI, broken anatomy, leaves no calm space for the logo, or breaks the family's colour and finish. Also reject one that breaks from the hero's medium and finish. For each rejected image, reason: one blunt line, and ask: the rewritten ask (under 60 words, in the order kind, subject, details, setting, stylisation, ending 'No text.') that fixes it. For good ones ask is empty.",
+        system: `You are the image critic. Reject an image if it looks like generic AI imagery (glossy plastic, teal-and-orange, evenly sharp stock, moody dark cinematic lighting, cliché), has text, letters, logos or fake UI, broken anatomy, leaves no calm space for the logo, or breaks the family's colour and finish. Also reject one that breaks from the hero's medium and finish. Kill-list (any hit is a reject): ${KILL_LIST.join("; ")}. For each rejected image, reason: one blunt line, and ask: the rewritten ask (under 60 words, in the order kind, subject, details, setting, stylisation, ending 'No text.') that fixes it. For good ones ask is empty.`,
         content: [{ type: "text", text: `What the images must say: ${plan.says}` }, ...gens.flatMap((g, i) => (g && thumbs[i] ? [{ type: "text" as const, text: `${g.id} (ask: ${g.prompt}):` }, imageBlock(thumbs[i]!)] : []))],
         schema: S.obj({ frames: S.arr(S.obj({ id: S.str(), ok: S.bool(), reason: S.str(), ask: S.str() })) }),
       }),
@@ -1017,6 +1051,66 @@ async function renderAll(c: Ctx, specs: Comp[], assets: CompAssets, experiment: 
     }
   }
   return out;
+}
+
+// ───────────────────────── Brand board: the one-shot sheet, built from the genome ─────────────────────────
+
+async function board(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: string; wordmarkSvg: string; name: string }, gens: GenImage[]) {
+  const r = slot("comps", 6);
+  const area = { ...r, w: 3 * 520 + 64, h: 1083 };
+  try {
+    await c.go("composer", r, 200);
+    await c.say("composer", `The board: ${d.layout ?? "collage"} logic, one hero colour, ${d.markGrammar ?? "solid"} mark`);
+    await c.place("composer", "comps", "board", "comp", area, { developing: true, name: "Brand board" });
+    const budget = budgetOf(d.palette, d.hero);
+    const symbol = d.markGrammar === "inline" ? inlineMark(lg.svg) : lg.svg;
+    const by = (id: string) => gens.find((g) => g.id === id)?.id;
+    const any = (k: number) => gens[k % Math.max(1, gens.length)]?.id;
+    const img: Record<string, string | undefined> = { mood: by("g1") ?? any(0), texture: by("g2") ?? any(1), subject: by("g3") ?? any(2), land: by("g4") ?? any(3) };
+    const imgs: Record<string, Uint8Array> = {};
+    for (const id of new Set(Object.values(img).filter(Boolean) as string[])) {
+      const g = gens.find((x) => x.id === id)!;
+      const b = await imageOf(c, g.url, 1400);
+      if (b) imgs[id] = b;
+    }
+    // the tote: a real photo of the mark printed on a bag, made with the logo itself as the reference
+    try {
+      const mark = symbol.replace(/currentColor/g, budget.hero).replace("<svg ", '<svg width="1024" height="1024" ');
+      const png = await heavy(() => rasterize(mark, { width: 1024, background: "#FFFFFF" } as any));
+      const ref = await falUpload(c.env.FAL_KEY, png, "image/png");
+      await c.say("photo", "Printing the mark on a tote, using the real logo as the reference");
+      const m = await c.busy("photo", r, mockup(c.env, `a natural canvas tote bag with this exact mark screen-printed on it, carried by someone walking past a plain wall in soft daylight, the colour ${budget.hero} kept exact, photographed like a brand lookbook`, ref, "3:4"));
+      if (m) {
+        const url = await c.put(`gen/mockup-${Date.now() % 100000}.jpg`, m.bytes, m.bytes[0] === 0xff ? "image/jpeg" : "image/png");
+        imgs.mockup = (await imageOf(c, url, 1200)) ?? m.bytes;
+        img.mockup = "mockup";
+      }
+    } catch (e) {
+      console.error("mockup", e);
+    }
+    const spec = buildBoard({
+      name: company.name,
+      line: d.line || company.oneLiner.split(/[.,:]/)[0].slice(0, 40),
+      descriptor: d.descriptor || "brand identity",
+      layout: (d.layout as any) ?? "collage",
+      budget,
+      ui: d.ui?.rows?.length ? { ...d.ui, rows: d.ui.rows.slice(0, 4) } : { title: company.name, rows: [], prompt: "" },
+      fonts: { display: d.type.display, text: d.type.text, mono: d.type.mono },
+      img,
+      treat: { kind: (d.treatment as any) ?? "grain", amount: 0.12 },
+    });
+    const res = await heavy(() =>
+      renderComp(spec, { images: imgs, logo: { symbolSvg: symbol, wordmarkSvg: lg.wordmarkSvg }, fonts: { display: d.type.display, text: d.type.text, mono: d.type.mono, displayWeight: d.type.weight } }, c.fetchAsset),
+    );
+    const url = await c.put(`comps/board-${Date.now() % 100000}.png`, res.png, "image/png");
+    await c.update("composer", "board", { developing: false, url, name: "Brand board", spec });
+    c.state.comps = [{ id: "board", name: "Brand board", url, spec }, ...c.state.comps.filter((x) => x.id !== "board")];
+    await c.save();
+  } catch (e: any) {
+    console.error("board", e);
+    await c.update("composer", "board", { developing: false, failed: true, name: "Brand board" }).catch(() => {});
+    await c.say("composer", `Board failed: ${String(e.message ?? e).slice(0, 60)}`);
+  }
 }
 
 // ───────────────────────── Producer ─────────────────────────
@@ -1267,6 +1361,7 @@ async function panelJudge(c: Ctx, pieces: { id: string; name: string; png: Uint8
     system: [
       "You run a review of brand pieces with the client's audience panel and the studio's design director.",
       "For each piece: each panel member says in one short sentence, in their own voice, whether it would make them stop and why. Then the design director decides ship=false if it is illegible, accidental, empty, cramped, generic, templated, or looks like AI slop, and writes fix: the exact change in one or two concrete sentences (positions, sizes, colours, which layer). Pieces that ship may get a small polish fix or none.",
+      `Blind test: could this piece belong to any brand? If yes, ship=false. Kill-list (any hit is ship=false): ${KILL_LIST.join("; ")}.`,
     ].join("\n\n"),
     content: [
       { type: "text", text: `Panel:\n${ps.map((p) => `${p.name}, ${p.age}, ${p.role} in ${p.city}; loves ${p.loves.join(", ")}`).join("\n") || "(no panel; director only)"}` },

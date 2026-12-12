@@ -103,6 +103,16 @@ export interface Direction {
   logoIdea: string; // what the symbol is, in one sentence
   never: string[];
   refs: string[]; // ids of references this direction borrows from
+  // the brand genome (optional so older runs still load)
+  rule?: string; // the idea as a rule the system obeys
+  register?: string; // where it sits: e.g. "quiet technical", "loud playful"
+  layout?: "collage" | "swiss" | "editorial";
+  line?: string; // the one voice line, 5 words max
+  descriptor?: string; // 2-4 lowercase words: what it is
+  hero?: string; // the one hero colour (#RRGGBB)
+  markGrammar?: "solid" | "inline" | "outline";
+  treatment?: "grain" | "duotone" | "halftone" | "dither";
+  ui?: { title: string; rows: { label: string; status: string }[]; prompt: string };
 }
 
 export interface GenImage {

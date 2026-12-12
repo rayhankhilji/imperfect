@@ -13,7 +13,7 @@ export interface Route {
 }
 
 // Pixel sizes (multiples of 16, 0.9-1.5MP) for models that take explicit width/height.
-const PX: Record<Aspect, { width: number; height: number }> = {
+export const PX: Record<Aspect, { width: number; height: number }> = {
   "1:1": { width: 1024, height: 1024 },
   "4:3": { width: 1280, height: 960 },
   "3:4": { width: 960, height: 1280 },

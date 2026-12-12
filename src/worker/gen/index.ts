@@ -1,7 +1,7 @@
 // Smart image generation router over fal.ai. workerd-safe: fetch only.
 import type { Env } from "../env";
 import { falRun, falUpload } from "./fal";
-import { ROUTES, endpointFor, type Aspect, type Job } from "./router";
+import { ROUTES, endpointFor, PX, type Aspect, type Job } from "./router";
 import { normalizeLogoSvg } from "./svg";
 
 export { normalizeLogoSvg } from "./svg";
@@ -116,4 +116,26 @@ export async function symbolCandidates(env: Env, prompts: string[]): Promise<{ p
       return { prompt, svg: g ? await vectorizeLogo(env, g.bytes) : null, model: g?.model ?? "none" };
     }),
   );
+}
+
+/** Place the brand's real logo (PNG url) onto a believable object via image-edit models. null on failure. */
+export async function mockup(env: Env, scene: string, logoPngUrl: string, aspect: Aspect): Promise<GenResult | null> {
+  const prompt = `Photograph of ${scene}. Print the exact logo from the reference image on it, flat and undistorted, in its own colours; do not redraw or change the logo; no other text.`;
+  const attempts: { endpoint: string; input: Record<string, unknown>; timeoutMs: number }[] = [
+    { endpoint: "google/nano-banana-3/edit", timeoutMs: 170_000, input: { prompt, image_urls: [logoPngUrl], aspect_ratio: aspect, resolution: "1K", thinking_level: "minimal", num_images: 1, output_format: "png" } },
+    { endpoint: "openai/gpt-image-2/edit", timeoutMs: 150_000, input: { prompt, image_urls: [logoPngUrl], image_size: PX[aspect], quality: "medium", num_images: 1, output_format: "png" } },
+  ];
+  for (const a of attempts) {
+    try {
+      const out = await falRun<FalImg>(env.FAL_KEY, a.endpoint, a.input, { timeoutMs: a.timeoutMs });
+      const im = out.images?.[0];
+      if (!im?.url) throw new Error("no image returned (filtered?)");
+      const bytes = await download(im.url);
+      const sz = pngSize(bytes);
+      return { url: im.url, bytes, model: a.endpoint, w: im.width ?? sz?.w ?? 0, h: im.height ?? sz?.h ?? 0 };
+    } catch (e) {
+      console.warn(`[gen] mockup ${a.endpoint} failed: ${String((e as Error).message ?? e)}`);
+    }
+  }
+  return null;
 }
