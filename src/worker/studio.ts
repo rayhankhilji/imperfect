@@ -538,7 +538,7 @@ async function logo(c: Ctx, company: CompanyCard, d: Direction): Promise<{ svg: 
     "mark",
     { ...r0, w: 4 * 260 + 96 },
     ask<{ candidates: { name: string; prompt: string }[] }>(c.env, {
-      effort: "medium",
+      effort: "low",
       onThought: (l) => c.say("mark", l),
       system: [
         "You are the Mark Designer at a world-class identity studio. You brief an image model to draw logo symbol candidates; each result is vectorised into a real SVG, so it must be a clean, flat, single-colour silhouette.",
@@ -650,7 +650,7 @@ async function images(c: Ctx, company: CompanyCard, d: Direction): Promise<GenIm
     "photo",
     { ...r0, w: 3 * 420 + 64 },
     ask<{ images: { job: GenImage["job"]; aspect: (typeof ASPECTS)[number]; use: string; prompt: string }[] }>(c.env, {
-      effort: "medium",
+      effort: "low",
       onThought: (l) => c.say("photo", l),
       system: [
         "You are the Image Maker at a world-class identity studio. You write prompts for frontier image models. Every image you make is RAW MATERIAL for layered compositions: the real logo will be placed on top in white or ink, type will be set over it, and some images will be dithered, halftoned or duotoned in code. So: strong simple shapes, a clear area of calm for the logo, art-directed light, no clutter.",
