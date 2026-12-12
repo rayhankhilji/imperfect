@@ -45,10 +45,7 @@ async function viaModal(env: Env, prompt: string, aspect: Aspect): Promise<GenRe
 async function one(env: Env, job: Job, prompt: string, aspect: Aspect, refs?: string[]): Promise<GenResult | null> {
   const hasRefs = !!refs?.length;
   const errs: string[] = [];
-  if (job !== "symbol" && job !== "icon") {
-    const m = await viaModal(env, prompt, aspect);
-    if (m) return m;
-  }
+
   for (const route of ROUTES[job]) {
     const endpoint = endpointFor(route, hasRefs);
     try {
@@ -62,6 +59,11 @@ async function one(env: Env, job: Job, prompt: string, aspect: Aspect, refs?: st
       errs.push(String((e as Error).message ?? e));
       console.warn(`[gen] ${endpoint} failed: ${errs[errs.length - 1]}`);
     }
+  }
+  // fal is out (credits, outage): fall back to our own FLUX on Modal
+  if (job !== "symbol" && job !== "icon") {
+    const m = await viaModal(env, prompt, aspect);
+    if (m) return m;
   }
   console.warn(`[gen] all models failed for job ${job}: ${errs.join(" | ")}`);
   return null;
