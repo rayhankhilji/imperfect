@@ -88,6 +88,8 @@ export function textPath(
   sizePx: number,
   opts: { tracking?: number; x?: number; y?: number } = {},
 ): TextPathResult {
+  // drop characters the font has no glyph for (they would draw as empty boxes)
+  text = Array.from(text).filter((ch) => /\s/.test(ch) || (font as any).charToGlyphIndex(ch) > 0).join('')
   const tracking = opts.tracking ?? 0
   const x = opts.x ?? 0
   const y = opts.y ?? 0

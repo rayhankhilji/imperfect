@@ -813,6 +813,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     "Every piece needs one clear idea and a focal point, real layering (something sits over something), confident scale contrast, and generous, deliberate margins. Make choices an average template would never make. The six pieces must vary in layout and technique while clearly being one brand.",
     "Hard rules: only palette colours (plus pure white/black); only the approved copy, the company name, or single words taken from it; no eyebrow labels, no all-caps captions, no lorem ipsum, no fake numbers, no URLs; text over images must be legible (use a colour field, box or darker area); the logo appears in at least four pieces; never put the logo on a busy area of an image; keep important content 60px+ from edges unless it bleeds on purpose.",
     "Coordinates are pixels in each comp's own size. Layers are bottom to top.",
+    "Text may use only letters, digits and plain punctuation: no symbols such as ⌘ ⏎ → ✦ or emoji (the fonts do not have them). Draw a keycap or arrow with shapes instead.",
     "Output format: each layer has kind, x, y, w, h, rotate, opacity, and props: a JSON string holding every other field of that layer kind from the guide (src, effect, text, font, size, color, fill, shape, variant, box, frame, bleed, colors, label...).",
     COMP_GUIDE,
     TASTE_RULES ? `House taste rules:\n${TASTE_RULES}` : "",
