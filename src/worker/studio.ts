@@ -740,70 +740,37 @@ const FORMATS = [
 ];
 
 function compSchema() {
-  const num = S.num();
-  // a permissive layer object: every field optional except kind/x/y/w/h (strict mode needs all keys listed; we use anyOf-free shape)
-  const layer = {
-    type: "object",
-    additionalProperties: false,
-    required: ["kind", "x", "y", "w", "h"],
-    properties: {
-      kind: S.enum(["image", "rect", "shape", "text", "logo", "cursor", "swatches", "ascii", "pattern"]),
-      x: num,
-      y: num,
-      w: num,
-      h: num,
-      rotate: num,
-      opacity: num,
-      src: S.str("image id, e.g. g2"),
-      fit: S.enum(["cover", "contain"]),
-      focus: S.arr(num),
-      effect: {
-        type: "object",
-        additionalProperties: false,
-        required: ["type"],
-        properties: {
-          type: S.enum(["none", "dither", "duotone", "tritone", "gradientMap", "halftone", "posterize", "threshold", "grain", "blur"]),
-          colors: S.arr(S.str()),
-          color: S.str(),
-          bg: S.str(),
-          scale: num,
-          cell: num,
-          angle: num,
-          levels: num,
-          at: num,
-          amount: num,
-          radius: num,
-        },
-      },
-      radius: num,
-      fill: S.str(),
-      stroke: S.str(),
-      strokeWidth: num,
-      shape: S.enum(["circle", "semicircle", "quarter", "pill", "arch", "hexagon", "triangle", "ring", "star", "asterisk", "blob", "squircle"]),
-      text: S.str(),
-      font: S.str(),
-      weight: num,
-      size: num,
-      color: S.str(),
-      tracking: num,
-      lineHeight: num,
-      align: S.enum(["left", "center", "right"]),
-      box: { type: "object", additionalProperties: false, required: ["fill", "pad"], properties: { fill: S.str(), pad: num, radius: num } },
-      frame: S.str(),
-      bleed: S.bool(),
-      variant: S.enum(["symbol", "wordmark", "lockup"]),
-      label: S.str(),
-      colors: S.arr(S.str()),
-      direction: S.enum(["row", "column", "grid"]),
-      labels: S.bool(),
-      cols: num,
-      bg: S.str(),
-      tile: S.enum(["symbol", "dots", "lines", "grid"]),
-      gap: num,
-    },
-  };
-  const comp = S.obj({ id: S.str(), name: S.str(), w: num, h: num, bg: S.str(), grain: num, layers: S.arr(layer), intent: S.str("one line: the move this piece makes") });
+  // Structured outputs allow few optional fields, so the kind-specific fields travel as one JSON string.
+  const layer = S.obj({
+    kind: S.enum(["image", "rect", "shape", "text", "logo", "cursor", "swatches", "ascii", "pattern"]),
+    x: S.num(),
+    y: S.num(),
+    w: S.num(),
+    h: S.num(),
+    rotate: S.num("degrees, 0 for none"),
+    opacity: S.num("0-1, 1 for opaque"),
+    props: S.str("JSON object with this kind's other fields, exactly as in the layer guide, e.g. {\"src\":\"g2\",\"fit\":\"cover\",\"effect\":{\"type\":\"duotone\",\"colors\":[\"#0E0E0C\",\"#FF3B1F\"]}}"),
+  });
+  const comp = S.obj({ id: S.str(), name: S.str(), w: S.num(), h: S.num(), bg: S.str(), grain: S.num("0 for none"), intent: S.str("one line: the move this piece makes"), layers: S.arr(layer) });
   return S.obj({ comps: S.arr(comp) });
+}
+
+/** turn the model's wire format (props as a JSON string) into Comp layers */
+function toComps(raw: any[]): (Comp & { intent: string })[] {
+  return raw.map((c) => ({
+    ...c,
+    layers: (c.layers ?? []).map((l: any) => {
+      let extra: any = {};
+      try {
+        extra = JSON.parse(l.props || "{}");
+      } catch {}
+      const { props, ...base } = l;
+      const out: any = { ...extra, ...base };
+      if (!out.rotate) delete out.rotate;
+      if (out.opacity === 1 || out.opacity == null) delete out.opacity;
+      return out;
+    }),
+  }));
 }
 
 async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: string; wordmarkSvg: string; name: string }, gens: GenImage[], note?: string) {
@@ -846,6 +813,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     "Every piece needs one clear idea and a focal point, real layering (something sits over something), confident scale contrast, and generous, deliberate margins. Make choices an average template would never make. The six pieces must vary in layout and technique while clearly being one brand.",
     "Hard rules: only palette colours (plus pure white/black); only the approved copy, the company name, or single words taken from it; no eyebrow labels, no all-caps captions, no lorem ipsum, no fake numbers, no URLs; text over images must be legible (use a colour field, box or darker area); the logo appears in at least four pieces; never put the logo on a busy area of an image; keep important content 60px+ from edges unless it bleeds on purpose.",
     "Coordinates are pixels in each comp's own size. Layers are bottom to top.",
+    "Output format: each layer has kind, x, y, w, h, rotate, opacity, and props: a JSON string holding every other field of that layer kind from the guide (src, effect, text, font, size, color, fill, shape, variant, box, frame, bleed, colors, label...).",
     COMP_GUIDE,
     TASTE_RULES ? `House taste rules:\n${TASTE_RULES}` : "",
   ].join("\n\n");
@@ -860,7 +828,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     logo: { symbolSvg: lg.svg, wordmarkSvg: lg.wordmarkSvg },
     fonts: { display: d.type.display, text: d.type.text, mono: d.type.mono, displayWeight: d.type.weight },
   };
-  let specs = first.comps.slice(0, FORMATS.length).map((s, i) => ({ ...s, id: `c${i + 1}`, name: FORMATS[i]?.name ?? s.name }));
+  let specs = toComps(first.comps).slice(0, FORMATS.length).map((s, i) => ({ ...s, id: `c${i + 1}`, name: FORMATS[i]?.name ?? s.name }));
   let rendered = await renderAll(c, specs, assets, 1);
 
   // critic → one revision round on the weak pieces
@@ -910,7 +878,7 @@ async function compose(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
         schema: compSchema(),
       }),
     );
-    const revised = rev.comps.filter((s) => weak.some((w) => w.id === s.id));
+    const revised = toComps(rev.comps).filter((s) => weak.some((w) => w.id === s.id));
     specs = specs.map((s) => revised.find((r) => r.id === s.id) ?? s);
     const again = await renderAll(c, revised, assets, 2);
     rendered = rendered.map((r) => again.find((a) => a.id === r.id) ?? r);
