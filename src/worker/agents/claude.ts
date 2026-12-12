@@ -61,10 +61,11 @@ export async function ask<T>(env: Env, o: AskOpts): Promise<T> {
   return JSON.parse(text) as T;
 }
 
-export function imageBlock(png: Uint8Array): Anthropic.Beta.BetaContentBlockParam {
+export function imageBlock(png: Uint8Array, mime?: "image/png" | "image/jpeg" | "image/webp"): Anthropic.Beta.BetaContentBlockParam {
   let s = "";
   for (let i = 0; i < png.length; i += 0x8000) s += String.fromCharCode(...png.subarray(i, i + 0x8000));
-  return { type: "image", source: { type: "base64", media_type: "image/png", data: btoa(s) } };
+  const m = mime ?? (png[0] === 0xff && png[1] === 0xd8 ? "image/jpeg" : png[0] === 0x52 && png[1] === 0x49 ? "image/webp" : "image/png");
+  return { type: "image", source: { type: "base64", media_type: m, data: btoa(s) } };
 }
 
 // ---- tiny JSON-schema builders (structured outputs need closed objects) ----

@@ -59,6 +59,7 @@ export function brandCss(state: BrandState): string {
   --paper: ${c.paper};
   --fog: ${c.fog};
   --accent: ${c.accent};
+${(((state as any).direction?.palette ?? []) as { name: string; hex: string }[]).map((x) => `  --${x.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}: ${x.hex};`).join("\n")}
   --font-display: "${f.display}", ui-sans-serif, system-ui, sans-serif;
   --font-text: "${f.text}", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "${f.mono}", ui-monospace, monospace;

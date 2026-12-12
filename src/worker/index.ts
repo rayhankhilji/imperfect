@@ -15,13 +15,39 @@ export default {
       return Response.json(await devKit(env));
     }
 
-    // POST /api/runs  {link, mode, board?} -> {runId}
+    // POST /api/runs  {links[], brief?, parent?, note?, from?} -> {runId}
     if (p === "/api/runs" && req.method === "POST") {
-      const body = (await req.json()) as { link: string; mode?: string; board?: string };
-      const runId = crypto.randomUUID().slice(0, 8);
-      const stub = env.RUN.get(env.RUN.idFromName(runId));
-      await stub.fetch("https://run/start", { method: "POST", body: JSON.stringify({ ...body, runId }) });
+      const body = (await req.json()) as { link?: string; links?: string[]; brief?: string; mode?: string; parent?: string; note?: string; from?: string };
+      const links = (body.links?.length ? body.links : body.link ? [body.link] : []).map(normLink).filter(Boolean).slice(0, 4);
+      if (!links.length && !body.parent) return Response.json({ error: "Add at least one link." }, { status: 400 });
+      const runId = await startRun(env, { links, link: links[0], brief: body.brief?.slice(0, 4000), mode: body.mode ?? "fresh", parent: body.parent, note: body.note?.slice(0, 600), from: body.from });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
+    }
+
+    // POST /api/director {messages, links} -> {reply, brief}
+    if (p === "/api/director" && req.method === "POST") {
+      const { director } = await import("./director");
+      return Response.json(await director(env, (await req.json()) as any));
+    }
+
+    const ch = p.match(/^\/api\/runs\/([\w-]+)\/(choose|fork|tree)$/);
+    if (ch && ch[2] === "choose" && req.method === "POST") {
+      return env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/choose", { method: "POST", body: await req.text() });
+    }
+    if (ch && ch[2] === "fork" && req.method === "POST") {
+      const body = (await req.json()) as { note: string; from?: string };
+      const st = (await (await env.RUN.get(env.RUN.idFromName(ch[1])).fetch("https://run/state")).json().catch(() => null)) as any;
+      const links = st?.links ?? (st?.input?.link ? [st.input.link] : []);
+      const runId = await startRun(env, { links, link: links[0], mode: "fresh", parent: ch[1], note: (body.note ?? "").slice(0, 600), from: body.from });
+      return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
+    }
+    if (ch && ch[2] === "tree") {
+      const me = (await env.KV.get(`node/${ch[1]}`, "json")) as any;
+      const root = me?.root ?? ch[1];
+      const ls = await env.KV.list({ prefix: `tree/${root}/` });
+      const nodes = (await Promise.all(ls.keys.map((k) => env.KV.get(k.name, "json")))).filter(Boolean) as any[];
+      nodes.sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+      return Response.json({ root, nodes });
     }
 
     if (p === "/api/runs" && req.method === "GET") {
@@ -59,3 +85,16 @@ export default {
     return env.ASSETS.fetch(req);
   },
 } satisfies ExportedHandler<Env>;
+
+function normLink(l: string): string {
+  const t = (l ?? "").trim();
+  if (!t) return "";
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
+
+async function startRun(env: Env, input: Record<string, unknown>): Promise<string> {
+  const runId = crypto.randomUUID().slice(0, 8);
+  const stub = env.RUN.get(env.RUN.idFromName(runId));
+  await stub.fetch("https://run/start", { method: "POST", body: JSON.stringify({ ...input, runId }) });
+  return runId;
+}

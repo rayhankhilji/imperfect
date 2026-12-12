@@ -14,14 +14,14 @@ export async function getAsset(env: Env, key: string): Promise<{ data: ArrayBuff
 // Gallery index: one small KV entry per finished run, key "index/<runId>".
 export type RunSummary = { runId: string; name: string; link: string; direction: string; identity: string; at: number };
 
-export async function indexRun(env: Env, s: { runId: string; status: string; input: { link: string }; company?: { name: string }; brief?: { direction: string } }) {
+export async function indexRun(env: Env, s: { runId: string; status: string; input: { link: string }; company?: { name: string }; brief?: { direction: string }; direction?: { name: string }; identity?: string }) {
   if (s.status !== "done" || !s.company) return;
   const e: RunSummary = {
     runId: s.runId,
     name: s.company.name,
     link: s.input.link,
-    direction: s.brief?.direction ?? "",
-    identity: `/a/${s.runId}/kit/07-identity/identity-sheet-2400.png`,
+    direction: s.direction?.name ?? s.brief?.direction ?? "",
+    identity: s.identity ?? `/a/${s.runId}/kit/07-identity/identity-sheet-2400.png`,
     at: Date.now(),
   };
   await env.KV.put(`index/${s.runId}`, JSON.stringify(e), { metadata: e });

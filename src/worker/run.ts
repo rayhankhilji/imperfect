@@ -23,6 +23,12 @@ export class Run extends DurableObject<Env> {
       await this.ctx.storage.setAlarm(Date.now() + 10);
       return Response.json({ ok: true });
     }
+    if (url.pathname === "/choose" && req.method === "POST") {
+      const { index } = (await req.json()) as { index: number };
+      await this.ctx.storage.put("choice", Number(index));
+      await this.emit({ t: Math.round((Date.now() - ((await this.ctx.storage.get<number>("t0")) ?? Date.now())) / 100) / 10, type: "chat", from: "user", text: `Direction ${String.fromCharCode(65 + Number(index))}, please.` } as any);
+      return Response.json({ ok: true });
+    }
     if (url.pathname === "/state") {
       const st = await this.ctx.storage.get("state");
       return st ? Response.json(st) : new Response("not found", { status: 404 });
@@ -35,6 +41,8 @@ export class Run extends DurableObject<Env> {
       const w = writable.getWriter();
       for (const e of this.all()) w.write(this.enc.encode(`data: ${JSON.stringify(e)}\n\n`));
       this.streams.add(w);
+      // keep the stream alive through proxies while long steps run
+      const ka = setInterval(() => w.write(this.enc.encode(`: ka\n\n`)).catch(() => { clearInterval(ka); this.streams.delete(w); }), 15000);
       w.closed.catch(() => this.streams.delete(w));
       return new Response(readable, {
         headers: { "content-type": "text/event-stream", "cache-control": "no-cache", connection: "keep-alive" },
@@ -58,7 +66,7 @@ export class Run extends DurableObject<Env> {
 
   async alarm() {
     // pipeline wired in later (src/worker/pipeline.ts)
-    const { runPipeline } = await import("./pipeline");
-    await runPipeline(this);
+    const { runStudio } = await import("./studio");
+    await runStudio(this);
   }
 }

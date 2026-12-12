@@ -1,0 +1,1189 @@
+[
+ {
+  "id": "fal-ai-site",
+  "title": "fal.ai homepage (live screenshot)",
+  "image": "/refs/fal-ai-site.jpg",
+  "tags": [
+   "bold-colour",
+   "dark",
+   "dither",
+   "shapes",
+   "ui-in-brand",
+   "grain",
+   "playful",
+   "serif"
+  ],
+  "moves": [
+   "acid lime and cyan type on deep olive-brown, nothing else",
+   "dithered pixel blobs and pixel-confetti as the texture layer",
+   "thick white and blue capsule shapes cut diagonally across the frame",
+   "dotted-outline photo crops pinned like selection frames"
+  ],
+  "source": "https://fal.ai"
+ },
+ {
+  "id": "vercel-ship-fragmented-letter-poster-grid-2ed8",
+  "title": "Vercel Ship (Basement Studio)",
+  "image": "/refs/vercel-ship-fragmented-letter-poster-grid.jpg",
+  "tags": [
+   "monochrome",
+   "type-led",
+   "huge-type",
+   "dither",
+   "grid",
+   "technical",
+   "dark",
+   "light"
+  ],
+  "moves": [
+   "alternate black and off-white poster tiles in a checkerboard",
+   "dithered triangle on light tiles, event name chopped into oversized cropped glyphs on dark tiles",
+   "tiny mono caption text in corners against the huge glyphs"
+  ],
+  "source": "https://basement.studio/showcase/vercel-ship-a-home-for-innovation"
+ },
+ {
+  "id": "the-osh-gallery-alphabet-poster-wall-ee43",
+  "title": "The OSH Gallery alphabet (Pentagram)",
+  "image": "/refs/the-osh-gallery-alphabet-poster-wall.jpg",
+  "tags": [
+   "bold-colour",
+   "type-led",
+   "grid",
+   "playful",
+   "collage"
+  ],
+  "moves": [
+   "one letter per tile, each drawn in a different typographic language",
+   "black gutters between saturated tiles so every colour pair holds",
+   "fixed tile format, endlessly varied letter treatment"
+  ],
+  "source": "https://www.pentagram.com/work/the-osh-gallery-alphabet"
+ },
+ {
+  "id": "bungie-marathon-hear-our-silence-abcd",
+  "title": "Bungie Marathon (Kurppa Hosk)",
+  "image": "/refs/bungie-marathon-hear-our-silence.jpg",
+  "tags": [
+   "dither",
+   "type-led",
+   "bold-colour",
+   "dark"
+  ],
+  "moves": [
+   "split frame: dithered silhouette on one side, flat acid lime on the other",
+   "display type changes material (lime-on-dither to black-on-lime) as it crosses the seam",
+   "small folded X mark as the sign-off"
+  ],
+  "source": "https://kurppahosk.com/work/bungie"
+ },
+ {
+  "id": "next-insurance-wordmark-rocket-0158",
+  "title": "Next Insurance (Collins)",
+  "image": "/refs/next-insurance-wordmark-rocket.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "halftone",
+   "playful",
+   "illustration"
+  ],
+  "moves": [
+   "wordmark in heavy black bleeding off the frame on flat cyan",
+   "halftone-shaded mascot tucked under the letters",
+   "one saturated ground, black and one magenta accent only"
+  ],
+  "source": "https://www.wearecollins.com/case-studies/next"
+ },
+ {
+  "id": "sense-poster-tile-mosaic-a403",
+  "title": "Sense (Buck)",
+  "image": "/refs/sense-poster-tile-mosaic.jpg",
+  "tags": [
+   "bold-colour",
+   "grid",
+   "collage",
+   "editorial",
+   "shapes",
+   "layered"
+  ],
+  "moves": [
+   "mosaic of equal poster tiles mixing serif copy, photo crops and colour cut-outs",
+   "one serif voice plus repeated shape cut-outs hold the mosaic together",
+   "orange, blue, lime blocks against near-black"
+  ],
+  "source": "https://buck.co/work/sense"
+ },
+ {
+  "id": "designhouse-mak-poster-pictogram-syllable-6a57",
+  "title": "Designhouse Mak (Everyday Practice)",
+  "image": "/refs/designhouse-mak-poster-pictogram-syllable.jpg",
+  "tags": [
+   "bold-colour",
+   "huge-type",
+   "shapes",
+   "playful",
+   "abstract"
+  ],
+  "moves": [
+   "one giant glyph built from tubes, checks, dots and a flame in clashing primaries",
+   "black Latin counterpart set small below the giant glyph",
+   "the same kit of shapes reused across the poster series"
+  ],
+  "source": "https://everyday-practice.com/디자인하우스-50주년-〈막-크리에이티브〉/"
+ },
+ {
+  "id": "festival-iminente-experimental-type-poster-grid-ae26",
+  "title": "Festival Iminente (ADC Europe)",
+  "image": "/refs/festival-iminente-experimental-type-poster-grid.jpg",
+  "tags": [
+   "type-led",
+   "bold-colour",
+   "grid",
+   "playful",
+   "collage"
+  ],
+  "moves": [
+   "tiles of stacked, distorted display letters in neon colour blocks",
+   "typeface redrawn per tile so no word repeats the same way",
+   "dense edge-to-edge grid with no empty tile"
+  ],
+  "source": "https://adceurope.org/project/festival-iminente-2022/"
+ },
+ {
+  "id": "figma-primitives-collage-8b9c",
+  "title": "Figma primitives (Figma Brand Design)",
+  "image": "/refs/figma-primitives-collage.jpg",
+  "tags": [
+   "bold-colour",
+   "shapes",
+   "layered",
+   "ui-in-brand",
+   "cursor",
+   "playful",
+   "grid"
+  ],
+  "moves": [
+   "kit of flat primitives (blob, arch, checker, pill, smiley, A) overlapped on warm grey",
+   "corner-handle selection frames on shapes as a graphic device",
+   "blue, forest, lime, orange, maroon rationed as big blocks"
+  ],
+  "source": "https://www.figma.com/blog/figma-on-figma-evolving-our-visual-language/"
+ },
+ {
+  "id": "coinbase-square-tile-system-board-3397",
+  "title": "Coinbase (Moniker)",
+  "image": "/refs/coinbase-square-tile-system-board.jpg",
+  "tags": [
+   "bold-colour",
+   "grid",
+   "bento",
+   "type-led",
+   "ui-in-brand"
+  ],
+  "moves": [
+   "square tiles in a hairline grid: colour blocks, huge numbers, a glass coin, a portrait",
+   "electric blue, yellow, orange, mint blocks carry big numerals in grotesk",
+   "one square module holds every kind of content"
+  ],
+  "source": "https://the-brandidentity.com/project/moniker-combine-function-and-flair-in-their-lively-identity-refresh-for-crypto-platform-coinbase"
+ },
+ {
+  "id": "kenvue-obstacles-opportunities-kayak-mo-a49f",
+  "title": "Kenvue (Wolff Olins)",
+  "image": "/refs/kenvue-obstacles-opportunities-kayak-mo.jpg",
+  "tags": [
+   "bold-colour",
+   "illustration",
+   "huge-type",
+   "grotesk",
+   "playful"
+  ],
+  "moves": [
+   "flat teal ground with a huge black extended grotesk headline top left",
+   "giant product turned into landscape (waterfall) with one tiny human figure for scale",
+   "one idea per frame, no extra elements"
+  ],
+  "source": "https://www.wolffolins.com/work/kenvue"
+ },
+ {
+  "id": "la-montgolfiere-wordmark-and-symbol-on-grain-tex-3124",
+  "title": "La Montgolfiere (Brand Brothers)",
+  "image": "/refs/la-montgolfiere-wordmark-and-symbol-on-grain-tex.jpg",
+  "tags": [
+   "grain",
+   "abstract",
+   "photo-led",
+   "dark",
+   "warm",
+   "shapes"
+  ],
+  "moves": [
+   "white wordmark and ring symbol centred on a full-bleed grainy duotone macro texture",
+   "four-up: same lockup on green, red, orange, olive textures",
+   "macro food texture as the brand backdrop instead of stock imagery"
+  ],
+  "source": "https://brandbrothers.studio/montgolfiere-da-2025-identite-typographie-branding/"
+ },
+ {
+  "id": "zeyzey-salsa-and-afro-poster-wall-d684",
+  "title": "Zeyzey (Replica)",
+  "image": "/refs/zeyzey-salsa-and-afro-poster-wall.jpg",
+  "tags": [
+   "bold-colour",
+   "type-led",
+   "huge-type",
+   "collage",
+   "layered",
+   "playful"
+  ],
+  "moves": [
+   "dense wall of posters in flat pink, blue, yellow, green",
+   "one palette, many display faces, outlined and layered letters",
+   "posters overlap and crop each other, no margins"
+  ],
+  "source": "https://the-brandidentity.com/project/r%C3%A9plica-channels-screen-printing-nostalgia-in-zeyzeys-vibrant-identity"
+ },
+ {
+  "id": "aithyra-aithyra-posters-1920x1080-375x-1455",
+  "title": "Aithyra (Studio Dumbar)",
+  "image": "/refs/aithyra-aithyra-posters-1920x1080-375x.jpg",
+  "tags": [
+   "gradient",
+   "dither",
+   "ascii",
+   "huge-type",
+   "technical",
+   "bold-colour"
+  ],
+  "moves": [
+   "pixel/dot code pattern across pink gradient, orange gradient and flat green",
+   "giant light-weight grotesk 'AI' cropped at the right edge",
+   "one dot-and-capsule pattern language from poster to sign-off"
+  ],
+  "source": "https://studiodumbar.com/work/aithyra"
+ },
+ {
+  "id": "mcmaster-museum-of-art-rotated-name-cards-0676",
+  "title": "McMaster Museum of Art (Underline Studio)",
+  "image": "/refs/mcmaster-museum-of-art-rotated-name-cards.jpg",
+  "tags": [
+   "vertical-type",
+   "bold-colour",
+   "huge-type",
+   "grotesk",
+   "shapes",
+   "collage"
+  ],
+  "moves": [
+   "name rotated 90 degrees and set huge on tall cards",
+   "cards piled at random angles in cobalt, coral, violet, teal",
+   "name cropped by card edges so it becomes pattern"
+  ],
+  "source": "https://underlinestudio.com/works/art-museum/"
+ },
+ {
+  "id": "linear-the-new-standard-globe-lettering-4c37",
+  "title": "Linear partner card",
+  "image": "/refs/linear-the-new-standard-globe-lettering.jpg",
+  "tags": [
+   "bold-colour",
+   "huge-type",
+   "type-led",
+   "technical"
+  ],
+  "moves": [
+   "flat signal red with black condensed italic lettering",
+   "thin ink-line globe drawn behind and around the partner names",
+   "exactly two colours: red and black"
+  ],
+  "source": "https://www.youtube.com/watch?v=DhqEDFzI-OM"
+ },
+ {
+  "id": "figma-config-conference-merch-kit-2bee",
+  "title": "Figma Config merch (Figma Brand Studio)",
+  "image": "/refs/figma-config-conference-merch-kit.jpg",
+  "tags": [
+   "merch",
+   "bold-colour",
+   "halftone",
+   "shapes",
+   "sticker",
+   "playful",
+   "photo-led"
+  ],
+  "moves": [
+   "same blob shapes printed at badge, tote and sweatshirt scale",
+   "halftone-dot texture block beside a flat colour block",
+   "cyan, yellow, green with black on a muted grey-green garment"
+  ],
+  "source": "https://www.figma.com/blog/the-visual-identity-behind-config-2026/"
+ },
+ {
+  "id": "phantom-meet-your-money-app-2fcc",
+  "title": "Phantom",
+  "image": "/refs/phantom-meet-your-money-app.jpg",
+  "tags": [
+   "sticker",
+   "gradient",
+   "bold-colour",
+   "huge-type",
+   "playful",
+   "ui-in-brand",
+   "glass"
+  ],
+  "moves": [
+   "white-outlined sticker headline in heavy dark grotesk over a lilac gradient",
+   "glass balance card, prismatic card, sparkles layered behind the type",
+   "one mascot coin as the focal point"
+  ],
+  "source": "https://phantom.com/learn/blog/us-open-access"
+ },
+ {
+  "id": "la-montgolfiere-address-posters-brush-grain-103d",
+  "title": "La Montgolfiere posters (Brand Brothers)",
+  "image": "/refs/la-montgolfiere-address-posters-brush-grain.jpg",
+  "tags": [
+   "huge-type",
+   "grain",
+   "bold-colour",
+   "shapes",
+   "layered",
+   "playful"
+  ],
+  "moves": [
+   "giant dark-green street names over spray-grain colour blobs in coral, pink, violet, lime",
+   "small repeating info row acts as a ruler between the big words",
+   "blobs bleed off the edge behind the headline"
+  ],
+  "source": "https://brandbrothers.studio/montgolfiere-da-2025-identite-typographie-branding/"
+ },
+ {
+  "id": "human-torn-sticker-stack-9bb4",
+  "title": "Human (Office of Overview)",
+  "image": "/refs/human-torn-sticker-stack.jpg",
+  "tags": [
+   "sticker",
+   "collage",
+   "grain",
+   "dark",
+   "layered",
+   "playful",
+   "bold-colour"
+  ],
+  "moves": [
+   "wordmark printed on a red label overlapping a torn yellow sticker and a blue disc",
+   "newsprint scrap and torn edge add tactile grain",
+   "everything stacked on flat black"
+  ],
+  "source": "https://the-brandidentity.com/project/how-office-of-overview-turned-real-speech-into-humans-identity"
+ },
+ {
+  "id": "pelle-community-event-poster-halftone-magenta-81bd",
+  "title": "PELLE Community (Pablo Panebianco, Enrico Solfrini)",
+  "image": "/refs/pelle-community-event-poster-halftone-magenta.jpg",
+  "tags": [
+   "halftone",
+   "dark",
+   "type-led",
+   "bold-colour",
+   "grain"
+  ],
+  "moves": [
+   "magenta raster shards and mustard type on near-black",
+   "template stays fixed, only the ink pair changes per event",
+   "small mono details under a numbered header"
+  ],
+  "source": "https://fontsinuse.com/uses/78859/pelle-community"
+ },
+ {
+  "id": "caramelo-hotels-palette-tiles-and-goods-b5ce",
+  "title": "Caramelo Hotels board (CBA Design Spain, Barcelona, Spain)",
+  "image": "/refs/caramelo-hotels-palette-tiles-and-goods.jpg",
+  "tags": [
+   "warm",
+   "line-illustration",
+   "photo-led",
+   "lifestyle",
+   "merch",
+   "grid",
+   "luxury"
+  ],
+  "moves": [
+   "tiled board: wordmark tile, slogan tile, line illustration tile, lifestyle photo tiles",
+   "terracotta-to-sand palette rationed per tile, burgundy as the dark",
+   "one-colour line illustrations (parasol, lounger) next to sunlit photography"
+  ],
+  "source": "https://www.red-dot.org/project/caramelo-hotels-83952"
+ },
+ {
+  "id": "svns-wordmark-and-pattern-tile-3c29",
+  "title": "SVNS wordmark (Further (DesignStudio))",
+  "image": "/refs/svns-wordmark-and-pattern-tile.jpg",
+  "tags": [
+   "dark",
+   "shapes",
+   "type-led",
+   "huge-type",
+   "bold-colour"
+  ],
+  "moves": [
+   "stretched wide serif wordmark stacked 2x2 in one acid green",
+   "radial pattern built from the same swelling curves as the letters",
+   "acid green on aubergine-black only"
+  ],
+  "source": "https://www.further.group/work/svns"
+ },
+ {
+  "id": "nefco-green-and-lilac-posters-with-lim-ad75",
+  "title": "NEFCO (Kokoro & Moi)",
+  "image": "/refs/nefco-green-and-lilac-posters-with-lim.jpg",
+  "tags": [
+   "huge-type",
+   "grotesk",
+   "bold-colour",
+   "editorial",
+   "playful"
+  ],
+  "moves": [
+   "statement headline huge in black grotesk on alternating emerald and lilac grounds",
+   "one lime hand-drawn line (arrow, tree, curve) runs through the words",
+   "small serif tagline balances the finance tone"
+  ],
+  "source": "http://www.kokoromoi.com/nefco/"
+ },
+ {
+  "id": "stack-overflow-build-it-break-it-orange-slabs-54d2",
+  "title": "Stack Overflow Survey (Koto)",
+  "image": "/refs/stack-overflow-build-it-break-it-orange-slabs.jpg",
+  "tags": [
+   "3d",
+   "bold-colour",
+   "type-led",
+   "playful",
+   "shapes"
+  ],
+  "moves": [
+   "isometric orange slabs with pink tops carry the headline",
+   "periwinkle flat ground, orange only on the slabs",
+   "logo idea (stack) turned into a poster object"
+  ],
+  "source": "https://koto.com/projects/stack-overflow"
+ },
+ {
+  "id": "upwork-upup-serif-construction-on-lime-aab7",
+  "title": "Upwork UpUp (Porto Rocha)",
+  "image": "/refs/upwork-upup-serif-construction-on-lime.jpg",
+  "tags": [
+   "serif",
+   "type-led",
+   "huge-type",
+   "bold-colour",
+   "light"
+  ],
+  "moves": [
+   "white serif/sans pair set huge on flat acid lime",
+   "baseline, x-height and cap guide lines left visible as decoration",
+   "serif U and p mixed with a monoline sans U"
+  ],
+  "source": "https://portorocha.com/upwork"
+ },
+ {
+  "id": "opium-club-event-poster-pile-611d",
+  "title": "Opium Club (andstudio)",
+  "image": "/refs/opium-club-event-poster-pile.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "layered",
+   "dark",
+   "playful",
+   "collage"
+  ],
+  "moves": [
+   "pile of rolled posters each built from one giant letter or glyph in a flat colour",
+   "tiny mono event details under each giant form",
+   "each night gets its own colour"
+  ],
+  "source": "https://byandstudio.com/work/creating-a-new-language-for-a-music-venue/"
+ },
+ {
+  "id": "eater-custom-condensed-names-c470",
+  "title": "Eater (OCD, The Original Champions of Design)",
+  "image": "/refs/eater-custom-condensed-names.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "grotesk",
+   "type-led"
+  ],
+  "moves": [
+   "custom heavy condensed grotesk in tomato red on pink",
+   "names stacked and cropped at the tile edge",
+   "type set so large the specimen is the brand"
+  ],
+  "source": "https://www.championsdesign.com/new/work/eater"
+ },
+ {
+  "id": "museu-terra-rotated-type-poster-pile-454b",
+  "title": "Museu Terra (Clase bcn)",
+  "image": "/refs/museu-terra-rotated-type-poster-pile.jpg",
+  "tags": [
+   "vertical-type",
+   "huge-type",
+   "bold-colour",
+   "serif",
+   "collage",
+   "layered"
+  ],
+  "moves": [
+   "name set vertically at huge scale and cropped by each edge",
+   "flat green, orange, blue, pink posters piled together",
+   "book-serif paragraph laid over the big type, one black-and-white engraving breaks the colour"
+  ],
+  "source": "https://clasebcn.com/museuterra/"
+ },
+ {
+  "id": "coolhaus-round-lids-in-a-field-of-cropped-64ef",
+  "title": "Coolhaus (Walsh)",
+  "image": "/refs/coolhaus-round-lids-in-a-field-of-cropped.jpg",
+  "tags": [
+   "bold-colour",
+   "huge-type",
+   "merch",
+   "shapes",
+   "playful"
+  ],
+  "moves": [
+   "overhead lids in pink, cream, yellow, teal with wordmark cropped by the circle",
+   "coloured flavour sticker on each lid",
+   "repeat the object to make a pattern field"
+  ],
+  "source": "https://bpando.org/2024/11/21/ice-cream-branding-packaging-coolhaus-by-walsh/"
+ },
+ {
+  "id": "dr-gab-s-gabs-diagonal-label-collage-2ed7",
+  "title": "Dr. Gab's (Hymn)",
+  "image": "/refs/dr-gab-s-gabs-diagonal-label-collage.jpg",
+  "tags": [
+   "collage",
+   "huge-type",
+   "dark",
+   "layered",
+   "photo-led",
+   "bold-colour"
+  ],
+  "moves": [
+   "tilted 45-degree tiles of oversized condensed type, labels and landscape photos",
+   "photo tiles cut against flat colour tiles",
+   "labels reused as pattern"
+  ],
+  "source": "https://the-brandidentity.com/project/how-did-hymn-evolve-a-25-year-craft-beer-brand-without-losing-its-soul"
+ },
+ {
+  "id": "dashpass-story-layout-wall-of-type-tiles-e316",
+  "title": "DashPass (Base Design)",
+  "image": "/refs/dashpass-story-layout-wall-of-type-tiles.jpg",
+  "tags": [
+   "huge-type",
+   "grid",
+   "collage",
+   "bold-colour",
+   "photo-led",
+   "playful"
+  ],
+  "moves": [
+   "wall of vertical story frames: one-colour type tiles interleaved with product still life and street photos",
+   "slab-condensed headlines like '$0 fees :)' on flat grounds",
+   "rhythm of loud type tile, quiet photo tile"
+  ],
+  "source": "https://www.basedesign.com/projects/dashpass-by-doordash"
+ },
+ {
+  "id": "nik-bentel-studio-stacked-logo-face-yellow-8aca",
+  "title": "Nik Bentel Studio (Little Troop)",
+  "image": "/refs/nik-bentel-studio-stacked-logo-face-yellow.jpg",
+  "tags": [
+   "bold-colour",
+   "huge-type",
+   "playful",
+   "shapes",
+   "light"
+  ],
+  "moves": [
+   "yellow poster field stacking name, chunky green logotype and a blue face square",
+   "heavy outlined letters with tight leading turn the logo into the layout",
+   "logo repeated at three scales"
+  ],
+  "source": "https://littletroop.com/work/nik-bentel-studio"
+ },
+ {
+  "id": "pohoda-festival-30th-anniversary-poster-wall-9da2",
+  "title": "Pohoda Festival (Andrej and Andrej)",
+  "image": "/refs/pohoda-festival-30th-anniversary-poster-wall.jpg",
+  "tags": [
+   "3d",
+   "bold-colour",
+   "grid",
+   "type-led",
+   "glass",
+   "playful"
+  ],
+  "moves": [
+   "glossy inflated 3D bloom paired with chunky lineup lettering per tile",
+   "clashing neon ground per tile, same layout",
+   "bloom shape varies per band"
+  ],
+  "source": "https://www.itsnicethat.com/articles/andrej-and-andrej-pohoda-festival-30th-anniversary-graphic-design-project-141026"
+ },
+ {
+  "id": "caring-by-design-exhibition-poster-pictogram-lett-db82",
+  "title": "Caring by Design (Everyday Practice)",
+  "image": "/refs/caring-by-design-exhibition-poster-pictogram-let.jpg",
+  "tags": [
+   "bold-colour",
+   "shapes",
+   "huge-type",
+   "playful",
+   "illustration"
+  ],
+  "moves": [
+   "Korean title built from chunky modular letters stuffed with tiny pictograms",
+   "saturated primaries on white ground",
+   "display type is the illustration system"
+  ],
+  "source": "https://everyday-practice.com/caring-by-design/"
+ },
+ {
+  "id": "torello-mountain-film-fe-maze-glyph-poster-checkerboard-2e68",
+  "title": "Torello Mountain Film Festival (Ingrid Picanyol Studio)",
+  "image": "/refs/torello-mountain-film-fe-maze-glyph-poster-check.jpg",
+  "tags": [
+   "dither",
+   "grid",
+   "bold-colour",
+   "abstract",
+   "shapes"
+  ],
+  "moves": [
+   "checkerboard of poster tiles in blue, red, green",
+   "gold maze glyph fragments cropped to many scales",
+   "dithered grain on the glyphs"
+  ],
+  "source": "https://ingridpicanyol.com/case-studies/celebrating-the-impermanence-of-life/"
+ },
+ {
+  "id": "kraftletics-poster-wall-body-brain-belong-4fbf",
+  "title": "Kraftletics (Brand Brothers)",
+  "image": "/refs/kraftletics-poster-wall-body-brain-belong.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "collage",
+   "grid",
+   "layered"
+  ],
+  "moves": [
+   "wheatpasted wall of posters, same three moves in different colour pairs",
+   "huge condensed caps against an oversized monogram",
+   "scale jump between giant and tiny type"
+  ],
+  "source": "https://brandbrothers.studio/kraftletics-identite-visuelle-branding-typographie/"
+ },
+ {
+  "id": "project-acai-sticker-pattern-mascot-5c4c",
+  "title": "Project Acai (Kinetic)",
+  "image": "/refs/project-acai-sticker-pattern-mascot.jpg",
+  "tags": [
+   "sticker",
+   "illustration",
+   "playful",
+   "bold-colour",
+   "layered"
+  ],
+  "moves": [
+   "wall-to-wall overlapping die-cut stickers on deep violet",
+   "one mascot, dozens of puns and badge shapes",
+   "every sticker a different outline shape"
+  ],
+  "source": "https://kinetic.com.sg/project-acai/"
+ },
+ {
+  "id": "creative-victoria-overlap-shapes-9c86",
+  "title": "Creative Victoria (Studio Brave)",
+  "image": "/refs/creative-victoria-overlap-shapes.jpg",
+  "tags": [
+   "shapes",
+   "layered",
+   "bold-colour",
+   "abstract",
+   "gradient"
+  ],
+  "moves": [
+   "overlapping translucent quarter-circles and teardrops that mix into new colours",
+   "navy, magenta, purple, sky, orange full-bleed",
+   "crop to any format"
+  ],
+  "source": "https://studiobrave.com.au/work/creative-victoria/"
+ },
+ {
+  "id": "festival-archipelles-archipelles-poster-strip-f787",
+  "title": "Festival Archipelles (Laus (ADG-FAD) winner)",
+  "image": "/refs/festival-archipelles-archipelles-poster-strip.jpg",
+  "tags": [
+   "collage",
+   "bold-colour",
+   "dark",
+   "halftone",
+   "layered",
+   "playful"
+  ],
+  "moves": [
+   "cut-out tigers and gilded mirror frames repeated across a poster strip",
+   "clashing pink, green, yellow, black",
+   "one yellow date block and one sans keep the maximal collage coherent"
+  ],
+  "source": "https://adg-fad.org/laus/proyecto/festival-archip-elles/"
+ },
+ {
+  "id": "adidas-futurenatural-lime-shoe-pattern-a258",
+  "title": "adidas FutureNatural (Studio Dumbar)",
+  "image": "/refs/adidas-futurenatural-lime-shoe-pattern.jpg",
+  "tags": [
+   "bold-colour",
+   "abstract",
+   "photo-led",
+   "shapes"
+  ],
+  "moves": [
+   "pale-lime product on a mirrored black blob pattern over acid yellow",
+   "product shares the ground hue so the black shapes do the work",
+   "pattern grows from the product's own texture"
+  ],
+  "source": "https://www.studiodumbar.com/work/adidas-futurenatural"
+ },
+ {
+  "id": "nike-run-club-workout-cover-screens-wall-lime-3536",
+  "title": "Nike Run Club (Collins)",
+  "image": "/refs/nike-run-club-workout-cover-screens-wall-lime.jpg",
+  "tags": [
+   "bold-colour",
+   "huge-type",
+   "grid",
+   "ui-in-brand",
+   "dark"
+  ],
+  "moves": [
+   "wall of screens each a different graphic: geometry, waves, lime with giant type",
+   "slanted black italic title and white button fixed, art varies",
+   "blue, lime, orange, pink duotone runner"
+  ],
+  "source": "https://wearecollins.com/case-studies/nike-run-club"
+ },
+ {
+  "id": "the-webby-awards-30-years-pattern-0e82",
+  "title": "The Webby Awards (Toormix)",
+  "image": "/refs/the-webby-awards-30-years-pattern.jpg",
+  "tags": [
+   "sticker",
+   "dark",
+   "bold-colour",
+   "shapes",
+   "playful",
+   "grid"
+  ],
+  "moves": [
+   "anniversary lockup repeated as cut-out sticker tiles in magenta, mint, yellow, orange on black",
+   "each tile warps the same shapes differently",
+   "the repeat itself is the idea"
+  ],
+  "source": "https://toormix.com/en/projects/graphic-design-agency"
+ },
+ {
+  "id": "pictoplasma-character-poster-wall-a0e6",
+  "title": "Pictoplasma (Pictoplasma)",
+  "image": "/refs/pictoplasma-character-poster-wall.jpg",
+  "tags": [
+   "collage",
+   "dark",
+   "bold-colour",
+   "grid",
+   "playful"
+  ],
+  "moves": [
+   "wall of posters each a different red, pink, yellow or black ground",
+   "two-dot eyes as the only constant",
+   "heavy type crammed in beside cropped characters"
+  ],
+  "source": "https://www.creativeboom.com/work/how-two-simple-dots-gave-pictoplasma-a-face-after-20-years-of-neutral-design"
+ },
+ {
+  "id": "sxsw-2022-pattern-poster-grid-c22f",
+  "title": "SXSW 2022 (Guerilla Suit)",
+  "image": "/refs/sxsw-2022-pattern-poster-grid.jpg",
+  "tags": [
+   "bold-colour",
+   "grid",
+   "shapes",
+   "technical"
+  ],
+  "moves": [
+   "lime board of tiled geometric patterns in orange, blue, pink",
+   "ring grids, zig-zags and waves as a modular kit",
+   "small headline against dense pattern"
+  ],
+  "source": "https://www.guerillasuit.com/work/sxsw-2022"
+ },
+ {
+  "id": "oikos-0555-512d",
+  "title": "Oikos (via The Dieline)",
+  "image": "/refs/oikos-0555.jpg",
+  "tags": [
+   "huge-type",
+   "monochrome",
+   "photo-led",
+   "editorial",
+   "grid"
+  ],
+  "moves": [
+   "oversized OIKOS wordmarks stacked as texture",
+   "single glossy red cherry as the only colour",
+   "panelled layout with tall copy strips"
+  ],
+  "source": "https://thedieline.com/feast-your-eyes-oikos-is-energizing-the-greek-yogurt-category-with-their-redesigned-blended-packs/"
+ },
+ {
+  "id": "mangoology-wordmark-and-mango-838f",
+  "title": "Mangoology (Studio O.OO)",
+  "image": "/refs/mangoology-wordmark-and-mango.jpg",
+  "tags": [
+   "dark",
+   "huge-type",
+   "photo-led",
+   "layered",
+   "bold-colour"
+  ],
+  "moves": [
+   "wide rounded wordmark rotated and cropped around glossy fruit on black",
+   "letterforms bleed off the frame and act as shapes",
+   "glossy red photography against black"
+  ],
+  "source": "https://www.itsnicethat.com/articles/odotoo-graphic-design-250722"
+ },
+ {
+  "id": "athens-epidaurus-festiva-2025-neon-face-posters-7409",
+  "title": "Athens Epidaurus Festival (Beetroot Design Group)",
+  "image": "/refs/athens-epidaurus-festiva-2025-neon-face-posters.jpg",
+  "tags": [
+   "dark",
+   "bold-colour",
+   "illustration",
+   "huge-type",
+   "grid"
+  ],
+  "moves": [
+   "four neon posters on black, each a brush-ink face cropped huge",
+   "pink, green, yellow, blue grounds, one drawn motif",
+   "festival name stacked at the edge"
+  ],
+  "source": "https://awards.europeandesign.org/winner/263170"
+ },
+ {
+  "id": "brooklyn-film-festival-green-eye-poster-huge-bff-a3a5",
+  "title": "Brooklyn Film Festival (Otherways)",
+  "image": "/refs/brooklyn-film-festival-green-eye-poster-huge-bff.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "grotesk",
+   "playful",
+   "light"
+  ],
+  "moves": [
+   "acid-green ground with giant black BFF at the top",
+   "one staring eye as the only image",
+   "heavy grotesk headline, no clutter"
+  ],
+  "source": "https://the-brandidentity.com/project/otherways-brooklyn-film-festival-rebrand-champions-good-screen-time-over-mindless-scrolling"
+ },
+ {
+  "id": "svns-poster-walls-colour-rotation-1109",
+  "title": "SVNS posters (Further (DesignStudio))",
+  "image": "/refs/svns-poster-walls-colour-rotation.jpg",
+  "tags": [
+   "bold-colour",
+   "dark",
+   "grid",
+   "collage",
+   "playful"
+  ],
+  "moves": [
+   "one layout rotated through orange, magenta, lime, mint, violet on near-black",
+   "mono caption and small info line stay fixed",
+   "photo and 3D character posters mixed into the wall"
+  ],
+  "source": "https://www.further.group/work/svns"
+ },
+ {
+  "id": "franki-iwkyk-giant-letters-yellow-97eb",
+  "title": "Franki IWKYK (Koto)",
+  "image": "/refs/franki-iwkyk-giant-letters-yellow.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "minimal",
+   "grotesk",
+   "playful",
+   "light"
+  ],
+  "moves": [
+   "ultra-bold rounded grotesk bleeding off every edge of flat yellow",
+   "tiny footnote block and logo at the bottom",
+   "scale contrast alone makes the joke"
+  ],
+  "source": "https://bpando.org/2026/10/06/koto-franki-restaurant-app-brand-design/"
+ },
+ {
+  "id": "nike-new-york-type-poster-grid-4d2d",
+  "title": "Nike New York (Gretel)",
+  "image": "/refs/nike-new-york-type-poster-grid.jpg",
+  "tags": [
+   "huge-type",
+   "grid",
+   "collage",
+   "grotesk",
+   "monochrome",
+   "grain"
+  ],
+  "moves": [
+   "grid of black-and-lime city posters in torn condensed caps",
+   "type cropped off every tile",
+   "street-poster layering and torn edges"
+  ],
+  "source": "https://www.gretelny.com/nike-soho"
+ },
+ {
+  "id": "kira-tera-speckled-shape-pattern-0a52",
+  "title": "Kira Tera (Studio Moross)",
+  "image": "/refs/kira-tera-speckled-shape-pattern.jpg",
+  "tags": [
+   "shapes",
+   "playful",
+   "dark",
+   "bold-colour",
+   "grain",
+   "layered"
+  ],
+  "moves": [
+   "chunky hand-wobbled white wordmark in a black clearing",
+   "scatter of confetti-like cut shapes, each speckled in a different colour",
+   "black ground keeps every colour loud"
+  ],
+  "source": "https://www.studiomoross.com/featured-work"
+ },
+ {
+  "id": "mall-circle-pattern-tiles-c78e",
+  "title": "Mall (Studio Chris Bolton)",
+  "image": "/refs/mall-circle-pattern-tiles.jpg",
+  "tags": [
+   "grid",
+   "shapes",
+   "bold-colour",
+   "type-led"
+  ],
+  "moves": [
+   "one circle halved, stacked, dotted and striped into a pattern library",
+   "tiles close with the same heavy lowercase wordmark",
+   "three-colour palette (blue, red, cream) with black"
+  ],
+  "source": "https://www.itsnicethat.com/articles/studio-chris-bolton-mall-identity-graphic-design-project-090724"
+ },
+ {
+  "id": "agua-de-madre-pink-collage-1a1b",
+  "title": "Agua de Madre (Chris Chapman)",
+  "image": "/refs/agua-de-madre-pink-collage.jpg",
+  "tags": [
+   "bold-colour",
+   "collage",
+   "sticker",
+   "photo-led",
+   "playful",
+   "layered"
+  ],
+  "moves": [
+   "hand-held can in a rounded yellow frame over pink",
+   "stacked box lettering in the background",
+   "sticker-like layered collage"
+  ],
+  "source": "https://www.itsnicethat.com/articles/chris-chapman-agua-de-madre-graphic-design-project-060125"
+ },
+ {
+  "id": "blah-blah-yeah-okay-boxes-on-cropped-type-af26",
+  "title": "Blah Blah Yeah Okay (Jubaloo Design)",
+  "image": "/refs/blah-blah-yeah-okay-boxes-on-cropped-type.jpg",
+  "tags": [
+   "huge-type",
+   "bold-colour",
+   "merch",
+   "layered",
+   "playful"
+  ],
+  "moves": [
+   "boxes set on a field of the same oversized italic type",
+   "type cropped so letters bleed off",
+   "colour-coded boxes with black type on neon"
+  ],
+  "source": "https://jubaloodesign.com/blah-blah-yeah-okay"
+ },
+ {
+  "id": "okdal-sticker-flat-lay-smiley-note-f8cf",
+  "title": "OKDAL (Sparks Edition)",
+  "image": "/refs/okdal-sticker-flat-lay-smiley-note.jpg",
+  "tags": [
+   "sticker",
+   "merch",
+   "playful",
+   "bold-colour",
+   "grain",
+   "light"
+  ],
+  "moves": [
+   "flat lay of die-cut stickers, iridescent smiley and note pad",
+   "acid yellow and black only",
+   "smiley doubles as a musical clef"
+  ],
+  "source": "https://sparksedition.com/IDENTITY-OKDAL"
+ },
+ {
+  "id": "figma-nothing-bc11",
+  "title": "Figma Nothing great is alone (Collins)",
+  "image": "/refs/figma-nothing.jpg",
+  "tags": [
+   "type-led",
+   "huge-type",
+   "grotesk",
+   "cursor",
+   "ui-in-brand",
+   "light",
+   "editorial"
+  ],
+  "moves": [
+   "heavy black grotesk headline on white, line break after each word",
+   "live multiplayer cursors scattered around the type",
+   "selection box with handles drawn around one word"
+  ],
+  "source": "https://www.wearecollins.com/case-studies/figma"
+ },
+ {
+  "id": "figma-palette-pairings-with-primitives-1db4",
+  "title": "Figma palette pairings (Figma Brand Design)",
+  "image": "/refs/figma-palette-pairings-with-primitives.jpg",
+  "tags": [
+   "bold-colour",
+   "shapes",
+   "grid",
+   "ui-in-brand",
+   "layered",
+   "playful"
+  ],
+  "moves": [
+   "each pairing is one big two-colour block over a thin strip of four accents",
+   "forest/blue with maroon, red, lime, black on lilac",
+   "primitive shapes (arch, checker, A) beside the swatches"
+  ],
+  "source": "https://www.figma.com/blog/figma-on-figma-evolving-our-visual-language/"
+ },
+ {
+  "id": "figma-nested-concentric-squares-and-ci-2bad",
+  "title": "Figma Fuzzco tunnel (Fuzzco)",
+  "image": "/refs/figma-nested-concentric-squares-and-ci.jpg",
+  "tags": [
+   "bold-colour",
+   "shapes",
+   "abstract",
+   "layered",
+   "ui-in-brand"
+  ],
+  "moves": [
+   "nested squares and circles in salmon, yellow, powder blue, cream",
+   "small link pill at the centre as the focal point",
+   "hard edges, black outline, no gradient"
+  ],
+  "source": "https://fuzzco.com/work/figma-brand-campaign"
+ },
+ {
+  "id": "figma-coral-browser-eye-and-flower-sti-118b",
+  "title": "Figma Fuzzco scene (Fuzzco)",
+  "image": "/refs/figma-coral-browser-eye-and-flower-sti.jpg",
+  "tags": [
+   "bold-colour",
+   "illustration",
+   "cursor",
+   "ui-in-brand",
+   "playful",
+   "shapes"
+  ],
+  "moves": [
+   "flat vector scene on salmon with big yellow circles and faint grid",
+   "wireframe browser and phone in grey, detail only on a few coloured parts",
+   "labelled collaborator cursors and hard black offset shadows"
+  ],
+  "source": "https://fuzzco.com/work/figma-brand-campaign"
+ },
+ {
+  "id": "figma-make-conviction-ornament-collage-178d",
+  "title": "Figma Make ornament collage",
+  "image": "/refs/figma-make-conviction-ornament-collage.jpg",
+  "tags": [
+   "collage",
+   "illustration",
+   "layered",
+   "grain",
+   "cursor",
+   "ui-in-brand",
+   "playful"
+  ],
+  "moves": [
+   "lilac field packed with hand-cut ornament, UI toggles and arabesque patterns",
+   "product bits treated as decoration",
+   "speckled grain over flat colours"
+  ],
+  "source": "https://www.figma.com/blog/3-ways-product-teams-are-building-conviction-faster-with-figma-make/"
+ },
+ {
+  "id": "figma-orange-periwinkle-tile-grid-e629",
+  "title": "Figma pattern sampler",
+  "image": "/refs/figma-orange-periwinkle-tile-grid.jpg",
+  "tags": [
+   "grid",
+   "grain",
+   "shapes",
+   "bold-colour",
+   "playful"
+  ],
+  "moves": [
+   "grid of orange stepped-frame tiles on periwinkle",
+   "each tile holds a different print pattern",
+   "riso-like misregistration and speckle"
+  ],
+  "source": "https://www.figma.com/blog/"
+ },
+ {
+  "id": "caramelo-hotels-mediterranean-kiss-pattern-d786",
+  "title": "Caramelo Hotels poster (CBA Design Spain, Barcelona, Spain)",
+  "image": "/refs/caramelo-hotels-mediterranean-kiss-pattern.jpg",
+  "tags": [
+   "warm",
+   "luxury",
+   "shapes",
+   "type-led",
+   "light"
+  ],
+  "moves": [
+   "orange-on-orange paper-cut sun shape behind a one-line sentence",
+   "two-tone poster, cut-out carries warmth",
+   "lots of empty space"
+  ],
+  "source": "https://www.red-dot.org/project/caramelo-hotels-83952"
+ }
+]
