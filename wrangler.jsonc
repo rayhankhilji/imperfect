@@ -7,7 +7,7 @@
   "assets": { "not_found_handling": "single-page-application", "binding": "ASSETS", "run_worker_first": ["/api/*", "/mcp", "/a/*"] },
   "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }],
-  "r2_buckets": [{ "binding": "ASSETS_BUCKET", "bucket_name": "imperfect-assets" }],
+  "kv_namespaces": [{ "binding": "KV", "id": "d905d040bbb94623becd5a21a2eb4ec0" }],
   "limits": { "cpu_ms": 300000 },
   "observability": { "enabled": true }
 }

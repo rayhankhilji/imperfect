@@ -11,6 +11,7 @@ import * as delightful from "./sources/delightful";
 import { sanitizeSvg } from "./render/sanitize";
 import { rasterize } from "./render/raster";
 import { loadFont, textPath, wordmarkSvg, type Font } from "./render/text";
+import { putAsset } from "./store";
 import { generateImages } from "./photo/fal";
 import { decode, resize, develop, ascii as toAscii } from "./photo/treat";
 import { buildPhotoPrompt, DEFAULT_STYLE_SUFFIX } from "./photo/prompts";
@@ -53,11 +54,11 @@ class Ctx {
     await (this.run as any).ctx.storage.put("state", this.state);
   }
   async put(path: string, data: Uint8Array | string, type: string) {
-    await this.env.ASSETS_BUCKET.put(`${this.state.runId}/${path}`, data, { httpMetadata: { contentType: type } });
+    await putAsset(this.env, `${this.state.runId}/${path}`, data, type);
     return `/a/${this.state.runId}/${path}`;
   }
   fetchAsset = async (p: string) => {
-    const r = await this.env.ASSETS.fetch(new Request("https://assets" + p));
+    const r = await this.env.ASSETS.fetch(new Request("http://localhost" + p));
     if (!r.ok) throw new Error(`asset ${p} ${r.status}`);
     return r.arrayBuffer();
   };
@@ -591,8 +592,9 @@ async function photograph(c: Ctx, company: CompanyCard, brief: Brief, palette: P
     const id = `p${prompts.indexOf(im.prompt)}`;
     const treated = await c.put(`photos/${id}.png`, dev.treated, "image/png");
     const dither = await c.put(`photos/${id}-dither.png`, dev.dither, "image/png");
-    const asc = i === 0 ? toAscii(resize(raw, 400), 72).lines : undefined;
-    done.push({ id, treated, dither, treatedBytes: dev.treated, ditherBytes: dev.dither, ascii: asc });
+    const asc = i === 0 ? toAscii(resize(raw, 400), 56).lines : undefined;
+    const small = develop(resize(raw, 900), pal, { seed: i + 1 }); // lighter copies for the kit templates
+    done.push({ id, treated, dither, treatedBytes: small.treated, ditherBytes: small.dither, ascii: asc });
     await c.update("photo", id, { developing: false, src: treated, treated });
     c.state.photos.push({ id, prompt: im.prompt, raw: im.url, treated, dither });
   }
@@ -668,7 +670,12 @@ async function produce(c: Ctx, company: CompanyCard, brief: Brief, palette: Pale
   const zipFiles: { path: string; data: Uint8Array | string }[] = [];
   await c.go("producer", slot("kit", 0), 300);
   await c.say("producer", "Rendering every asset from the SVG masters");
-  const result = await produceKit(input as any, (svg: string, o: any) => rasterize(svg, o), async (f: any) => {
+  let chain: Promise<void> = Promise.resolve();
+  const result = await produceKit(input as any, (svg: string, o: any) => rasterize(svg, o), (f: any) => {
+    chain = chain.then(() => onFile(f)).catch((e) => console.error("asset", f.path, e));
+  });
+  await chain;
+  async function onFile(f: any) {
     const isPng = f.path.endsWith(".png");
     const type = isPng ? "image/png" : f.path.endsWith(".svg") ? "image/svg+xml" : f.path.endsWith(".json") ? "application/json" : f.path.endsWith(".css") ? "text/css" : "text/plain";
     const url = await c.put(`kit/${f.path}`, f.data, type);
@@ -679,7 +686,7 @@ async function produce(c: Ctx, company: CompanyCard, brief: Brief, palette: Pale
     const r = slot("kit", i++);
     await c.emit({ type: "move", agent: "producer", x: r.x + r.w / 2, y: r.y + r.h / 2 });
     await c.place("producer", "kit", `k-${f.path}`, "asset", r, { name: f.path.split("/").pop(), thumb: f.path.endsWith(".svg") || isPng ? url : undefined, w: f.w, h: f.h, bg: f.previewBg });
-  });
+  }
   const { buildZip } = await import("./kit/zip");
   const files = (result?.files ?? []).length ? result.files : zipFiles;
   // install files for coding agents live alongside

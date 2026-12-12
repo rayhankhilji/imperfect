@@ -1,3 +1,4 @@
+import { getAsset } from "../store";
 // Stateless Streamable HTTP MCP server (Workers-safe: web-standard transport, no Node APIs).
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -134,17 +135,17 @@ function build(env: Env, origin: string): McpServer {
     },
     async ({ run_id, name }) => {
       if (name.includes("..") || name.startsWith("/")) return fail("Invalid asset name.");
-      const obj = await env.ASSETS_BUCKET.get(`${run_id}/${name}`);
+      const obj = await getAsset(env, `${run_id}/${name}`);
       if (!obj) return fail(`Asset "${name}" not found for run ${run_id}. Use get_brand to list available assets.`);
       const lower = name.toLowerCase();
       if (/\.(png|jpe?g|webp)$/.test(lower)) {
-        const buf = new Uint8Array(await obj.arrayBuffer());
+        const buf = new Uint8Array(obj.data);
         let bin = "";
         for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
         const mime = lower.endsWith(".png") ? "image/png" : lower.endsWith(".webp") ? "image/webp" : "image/jpeg";
         return { content: [{ type: "image", data: btoa(bin), mimeType: mime }, { type: "text", text: `${name} (${buf.length} bytes). URL: ${origin}/a/${run_id}/${name}` }] };
       }
-      if (/\.(svg|json|css|js|mjs|ts|txt|md|html)$/.test(lower)) return text(await obj.text());
+      if (/\.(svg|json|css|js|mjs|ts|txt|md|html)$/.test(lower)) return text(new TextDecoder().decode(obj.data));
       return text(`Binary asset; download from ${origin}/a/${run_id}/${name}`);
     },
   );

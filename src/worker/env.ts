@@ -1,6 +1,6 @@
 export interface Env {
   RUN: DurableObjectNamespace;
-  ASSETS_BUCKET: R2Bucket;
+  KV: KVNamespace;
   ASSETS: Fetcher;
   ANTHROPIC_API_KEY: string;
   FAL_KEY: string;

@@ -17,6 +17,7 @@ function nearestWeight(available: number[], weight: number): number {
  * Load (and cache per id+resolved weight) a curated font. Picks the nearest available weight.
  * `fetchAsset('/fonts/x-700.ttf')` must return the raw TTF bytes.
  */
+const fontCache = new Map<string, opentype.Font>()
 export async function loadFont(
   fontId: string,
   weight: number,
@@ -26,13 +27,12 @@ export async function loadFont(
   if (!entry) throw new Error(`Unknown font id: ${fontId}`)
   const w = nearestWeight(entry.weights, weight)
   const key = `${fontId}@${w}`
-  let p = cache.get(key)
-  if (!p) {
-    p = fetchAsset(entry.files[w]).then((buf) => ot.parse(buf) as opentype.Font)
-    p.catch(() => cache.delete(key))
-    cache.set(key, p)
-  }
-  return p
+  // cache resolved fonts only: workerd forbids sharing a pending promise across requests
+  const hit = fontCache.get(key)
+  if (hit) return hit
+  const font = ot.parse(await fetchAsset(entry.files[w])) as opentype.Font
+  fontCache.set(key, font)
+  return font
 }
 
 // Latin-only features: opentype.js 2.0 throws on some GSUB lookups (ccmp/arabic paths) in certain fonts.

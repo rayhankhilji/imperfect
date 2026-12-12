@@ -115,9 +115,17 @@ export function svgDoc(w: number, h: number, body: string, opts: { bg?: string; 
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${f(w)}" height="${f(h)}" viewBox="${opts.viewBox ?? `0 0 ${f(w)} ${f(h)}`}">` +
     (opts.bg ? `<rect x="0" y="0" width="${f(w)}" height="${f(h)}" fill="${opts.bg}"/>` : "") +
-    body +
+    dedupeAttrs(body) +
     `</svg>`
   );
+}
+
+/** resvg rejects a tag with a repeated attribute: keep the first of each. */
+export function dedupeAttrs(svg: string): string {
+  return svg.replace(/<[a-zA-Z][\w:-]*\s[^>]*>/g, (tag) => {
+    const seen = new Set<string>();
+    return tag.replace(/\s([\w:-]+)="[^"]*"/g, (m, name) => (seen.has(name) ? "" : (seen.add(name), m)));
+  });
 }
 
 const KEEP_ROOT = /\b(fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-miterlimit|fill-rule|clip-rule|color|opacity|style)="[^"]*"/g;
@@ -138,6 +146,8 @@ export function markInner(svg: string, color: string): string {
 /** Wireframe version: fills become hairline strokes. */
 export function outlineInner(svg: string, color: string, sw: number): string {
   const s = markInner(svg, "__C__")
+    // elements whose fill becomes a stroke lose their own stroke attrs first (no duplicate attributes)
+    .replace(/<[a-zA-Z]+\b[^>]*fill="__C__"[^>]*>/g, (tag) => tag.replace(/\s(stroke|stroke-width|stroke-linejoin)="[^"]*"/g, ""))
     .replace(/fill="__C__"/g, `fill="none" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"`)
     .replace(/fill:\s*__C__/g, `fill:none;stroke:${color};stroke-width:${sw}`)
     .replace(/stroke="__C__"/g, `stroke="${color}"`)

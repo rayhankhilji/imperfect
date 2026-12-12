@@ -1,4 +1,5 @@
 import type { Env } from "./env";
+import { getAsset } from "./store";
 export { Run } from "./run";
 import { handleMcp } from "./mcp/server";
 
@@ -8,6 +9,11 @@ export default {
     const p = url.pathname;
 
     if (p === "/mcp" || p === "/api/mcp") return handleMcp(req, env, ctx);
+
+    if (p === "/api/dev/kit" && (url.hostname === "localhost" || url.hostname === "127.0.0.1")) {
+      const { devKit } = await import("./devtest");
+      return Response.json(await devKit(env));
+    }
 
     // POST /api/runs  {link, mode, board?} -> {runId}
     if (p === "/api/runs" && req.method === "POST") {
@@ -28,12 +34,12 @@ export default {
     // /a/:runId/:path  -> R2 asset
     const a = p.match(/^\/a\/([\w-]+)\/(.+)$/);
     if (a) {
-      const obj = await env.ASSETS_BUCKET.get(`${a[1]}/${a[2]}`);
+      const obj = await getAsset(env, `${a[1]}/${decodeURIComponent(a[2])}`);
       if (!obj) return new Response("not found", { status: 404 });
-      const h = new Headers();
-      obj.writeHttpMetadata(h);
+      const h = new Headers({ "content-type": obj.type });
+      if (a[2].endsWith(".zip")) h.set("content-disposition", `attachment; filename="brand-kit-${a[1]}.zip"`);
       h.set("cache-control", "public, max-age=31536000, immutable");
-      return new Response(obj.body, { headers: h });
+      return new Response(obj.data, { headers: h });
     }
 
     return env.ASSETS.fetch(req);
