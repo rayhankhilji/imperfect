@@ -12,7 +12,7 @@ import { rules, BANNED } from "./agents/rules";
 import { gatherSource } from "./sources/research";
 import * as delightful from "./sources/delightful";
 import { screenshot } from "./sources/screenshot";
-import { pickRefs, TASTE_RULES } from "./taste/library";
+import { pickRefs, studioRefs, TASTE_RULES } from "./taste/library";
 import { OWNER_TASTE, PORTRAYING, IMAGERY_RULES, ANTI_DEFAULTS, CRITIQUE_RUBRIC, IMAGE_LOOP, PROMPT_PATTERNS } from "./agents/studio-rules";
 import { generate, symbolCandidates, PROMPT_GUIDE } from "./gen";
 import { renderComp, COMP_GUIDE } from "./compose";
@@ -249,7 +249,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
         "Quote or condense only what the sources say. Never invent customers, numbers, prices or claims.",
         "niche: the specific space it competes in, in a few words (e.g. 'agent-native web browser', 'boutique beach hotels').",
         "peers: 4 real companies in the same niche or adjacent with strong, well-known brands, with homepage URLs. The team will screenshot them to see what the niche already looks like, so the new identity can stand apart.",
-        "tasteTags: 4-6 tags for the kind of identity work this company deserves, chosen from: bold-colour, muted, monochrome, type-led, huge-type, serif, grotesk, illustration, line-illustration, 3d, glass, gradient, photo-led, lifestyle, landscape, abstract, dither, halftone, grain, collage, layered, bento, editorial, playful, luxury, technical, warm, cool, dark, light, shapes, ui-in-brand, cursor, merch.",
+        "tasteTags: 4-6 tags for the kind of identity work this company deserves, chosen from: bold-colour, saturated, pastel, muted, monochrome, single-accent, type-led, big-type, custom-type, serif, grotesk, illustration, line-art, painterly, hand-drawn, 3d, character, mascot, gradient, photography, landscape, sky, abstract, dither, pixel, halftone, collage, crafted, retro, editorial, playful, minimal, geometric, technical, warm, dark, light, consumer, devtools, ai, fintech, infra, productivity, ui-in-brand, case-study, plus colour words (blue, green, orange, pink, purple, yellow, red).",
         "searchQuery: a short query for a design-reference library to find identities in this space.",
         "taglineCandidates: only exact short phrases that appear in the sources (verbatim).",
         rules("truth", "words"),
@@ -302,7 +302,7 @@ async function research(c: Ctx): Promise<CompanyCard> {
     }
   })();
   const taste = (async () => {
-    const refs: TasteRef[] = pickRefs(out.tasteTags, 6);
+    const refs: TasteRef[] = pickRefs(out.tasteTags, 6, await studioRefs(c.env.KV));
     if (c.env.DELIGHTFUL_KEY) {
       try {
         const found = await delightful.searchReferences(c.env, out.searchQuery, 4);
@@ -406,7 +406,8 @@ async function direct(c: Ctx, company: CompanyCard & { niche?: string }): Promis
       system: [
         "You are the executive creative director of a world-class identity studio. You write the three routes your team will execute: they generate imagery with frontier image models (in plain-language asks, then rounds of fixes), vectorise a logo, and compose layered brand pieces in code (images under the real logo, type set big, colour fields, shapes).",
         "Most image problems are brand problems: a better prompt does not save a weak idea. So first decide the FEELING, from who the audience is (a consumer product is friendly, fun and warm; a tool for experts is calm and exact). Then find one idea per route, rooted in something true and specific about this company. Warm before clever. No house style: every brand gets its own world.",
-        "Three routes a stranger could tell apart in five seconds. They are not a light/dark or bright/muted switch: each is its own world, with its own kind of imagery (for example a saturated nature series where one hue owns the frame; soft matte clay-like 3D characters doing the product's verb together; blurred photographic colour fields; a classical painting under a digital texture; engraved two-ink illustration; a themed world that sets up a witty headline), its own colour idea and its own type voice. At least one route must speak the owner's language below.",
+        "Three routes a stranger could tell apart in five seconds. They are not a light/dark or bright/muted switch: each is its own world, with its own kind of imagery, its own colour idea and its own type voice. At least one route must speak the owner's language below.",
+        "Invent each route's image world from this company's own material: what it makes, where it comes from, the moment its customers use it, an object or ritual only it owns, a word in its name. Do not reach for a stock route. Studios fall back on the same three moves for every client (a saturated nature series, a crew of clay characters, an old painting under a texture); use at most ONE of those across the three routes, and only if it is the truest idea for this company. Other kinds of world exist: a soft-focus photographic colour field, a toy-scale model set, paper cut-outs, a single giant object in an odd place, engraved two-ink illustration, risograph comics, a map, a uniform, a typographic system that becomes the image, packaging as a world, a strange product in an impossible place. Route 3 should be the one nobody in the niche would dare to make, and still be right.",
         "Colour: one colour idea used hard: one loud hue, a tonal partner and one accent, plus ink and paper. Name colours like a designer. Never neon on black, brutalist black and white, cold greys, bright red as the hero, or glassy purple gradients.",
         "imagery.recipe: describe the image world in plain words a creative director would say to a photographer or illustrator: what is in the pictures, the place, the colour that owns the frame, the light, the finish, where the calm space for the logo is. No jargon: never 'cinematic', 'movie grade', 'film grain', '8k', 'medium format', 'editorial', 'premium'. Grain and film looks are not a default. Never drab still lifes of ordinary objects (keyboards, desks, paper) with no point.",
         "graphics: 4-8 moves the Composer can build: e.g. 'the white logo centred on a full-bleed saturated poppy field, tagline in one flat colour below', 'headline in a light high-contrast serif, huge and tight, over a blurred colour field', 'words set in pills', 'a giant cropped wordmark in the loud hue'.",

@@ -13,10 +13,15 @@ const hash = (s: string) => {
 
 /** Pick n refs by tag overlap. Deterministic, but varied: after the best match, each next pick is penalised
  *  for tags already covered, so the set does not collapse to one look. */
-export function pickRefs(tags: string[], n = 6): TasteRef[] {
+export function pickRefs(tags: string[], n = 6, extra: (TasteRef & { owner?: boolean })[] = []): TasteRef[] {
   const want = new Set(tags.map((t) => t.toLowerCase()));
   const seed = [...want].sort().join("|");
-  const pool = TASTE.map((r) => ({ r, base: r.tags.filter((t) => want.has(t)).length, tie: hash(seed + r.id) }));
+  const pool = [...extra, ...TASTE].map((r: TasteRef & { owner?: boolean }) => ({
+    r,
+    // the owner's own picks count extra; the studio library outranks the house set on equal tag overlap
+    base: r.tags.filter((t) => want.has(t)).length + (r.owner ? 1.5 : 0) + (r.source === "studio" ? 0.5 : 0),
+    tie: hash(seed + r.id),
+  }));
   const picked: TasteRef[] = [];
   const seen = new Map<string, number>();
   while (picked.length < n && pool.length) {
@@ -32,4 +37,13 @@ export function pickRefs(tags: string[], n = 6): TasteRef[] {
     p.r.tags.forEach((t) => seen.set(t, (seen.get(t) ?? 0) + 1));
   }
   return picked;
+}
+
+/** The owner's studio reference library lives in KV (taste/index.json + taste/<id>.jpg), never in git. */
+export async function studioRefs(kv: KVNamespace): Promise<(TasteRef & { owner?: boolean })[]> {
+  try {
+    return ((await kv.get("taste/index.json", { type: "json", cacheTtl: 3600 })) as any[]) ?? [];
+  } catch {
+    return [];
+  }
 }
