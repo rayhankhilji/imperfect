@@ -11,6 +11,8 @@ export interface AskOpts {
   schema: Record<string, unknown>; // JSON schema (structured output)
   effort?: Effort;
   maxTokens?: number;
+  /** called with short, real lines from Claude's summarised thinking while it works */
+  onThought?: (line: string) => void | Promise<void>;
 }
 
 let _client: Anthropic | null = null;
@@ -27,11 +29,28 @@ export async function ask<T>(env: Env, o: AskOpts): Promise<T> {
     max_tokens: o.maxTokens ?? 32000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    thinking: { type: "adaptive" },
+    thinking: { type: "adaptive", display: o.onThought ? "summarized" : "omitted" },
     output_config: { effort: o.effort ?? "low", format: { type: "json_schema", schema: o.schema } },
     system: o.system,
     messages: [{ role: "user", content: o.content }],
   } as any);
+  if (o.onThought) {
+    let buf = "";
+    let last = 0;
+    stream.on("thinking", (delta: string) => {
+      buf += delta;
+      const now = Date.now();
+      if (now - last < 3500) return;
+      // the last complete sentence of the summary so far
+      const sentences = buf.replace(/\s+/g, " ").match(/[^.!?]{12,}[.!?]/g);
+      const line = sentences?.[sentences.length - 1]?.trim().replace(/^\*+|\*+$/g, "");
+      if (line) {
+        last = now;
+        buf = buf.slice(-400);
+        o.onThought!(line.length > 118 ? line.slice(0, 115).replace(/\s+\S*$/, "") + "…" : line);
+      }
+    });
+  }
   const msg = await stream.finalMessage();
   if (msg.stop_reason === "refusal") throw new Error("Claude declined this step.");
   if (msg.stop_reason === "max_tokens") throw new Error("Claude ran out of tokens on this step.");

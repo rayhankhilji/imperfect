@@ -13,7 +13,7 @@ import { rasterize } from "./render/raster";
 import { loadFont, textPath, wordmarkSvg, type Font } from "./render/text";
 import { putAsset } from "./store";
 import { generateImages } from "./photo/fal";
-import { decode, resize, develop, ascii as toAscii } from "./photo/treat";
+import { decode, resize, develop, encodePng, ascii as toAscii } from "./photo/treat";
 import { buildPhotoPrompt, DEFAULT_STYLE_SUFFIX } from "./photo/prompts";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +38,8 @@ class Ctx {
     await this.save();
   }
   async say(agent: AgentId, text: string) {
-    await this.emit({ type: "think", agent, text });
+    const t = text.length > 120 ? text.slice(0, 117).replace(/\s+\S*$/, "") + "…" : text;
+    await this.emit({ type: "think", agent, text: t });
   }
   async go(agent: AgentId, r: { x: number; y: number; w: number; h: number }, wait = 700) {
     await this.emit({ type: "move", agent, x: r.x + r.w * 0.55, y: r.y + r.h * 0.42 });
@@ -62,6 +63,19 @@ class Ctx {
     if (!r.ok) throw new Error(`asset ${p} ${r.status}`);
     return r.arrayBuffer();
   };
+}
+
+function gridFor(kind: string): string {
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="0.75">`;
+  if (kind === "isometric") {
+    for (let i = -240; i <= 480; i += 24) s += `<line x1="${i}" y1="0" x2="${i + 138.56}" y2="240"/><line x1="${i}" y1="0" x2="${i - 138.56}" y2="240"/>`;
+  } else if (kind === "radial") {
+    for (let r = 24; r <= 120; r += 24) s += `<circle cx="120" cy="120" r="${r}"/>`;
+    for (let a = 0; a < 180; a += 30) { const x = Math.cos((a * Math.PI) / 180) * 120, y = Math.sin((a * Math.PI) / 180) * 120; s += `<line x1="${(120 - x).toFixed(2)}" y1="${(120 - y).toFixed(2)}" x2="${(120 + x).toFixed(2)}" y2="${(120 + y).toFixed(2)}"/>`; }
+  } else {
+    for (let x = 0; x <= 240; x += kind === "modular" ? 40 : 20) s += `<line x1="${x}" y1="0" x2="${x}" y2="240"/><line x1="0" y1="${x}" x2="240" y2="${x}"/>`;
+  }
+  return s + "</svg>";
 }
 
 export async function runPipeline(run: Run) {
@@ -257,6 +271,7 @@ async function direct(c: Ctx, company: CompanyCard): Promise<Brief> {
   if (!explore) {
     brief = await ask<Brief>(c.env, {
       effort: "high",
+      onThought: (l) => c.say("director", l),
       system: sys + "\n\nThe client's board is the brief. Borrow structure, rhythm and specific moves from it; never copy a brand.",
       content: [{ type: "text", text: ctxText }, { type: "text", text: source(boardText.slice(0, 20000)) }],
       schema: briefSchema,
@@ -266,6 +281,7 @@ async function direct(c: Ctx, company: CompanyCard): Promise<Brief> {
       thoughts.map((th) =>
         ask<Brief>(c.env, {
           effort: "medium",
+          onThought: th === thoughts[0] ? (l) => c.say("director", l) : undefined,
           system: sys + `\n\nNine other art directors are working on this in parallel. Take a bold, distinct point of view and commit to it. Optional starting thought, which you may ignore if you have a better idea: "${th}"`,
           content: ctxText,
           schema: briefSchema,
@@ -284,7 +300,7 @@ async function direct(c: Ctx, company: CompanyCard): Promise<Brief> {
       effort: "medium",
       system: "You are the studio's critic. Pick the direction that is most specific to this company, most ownable, and least like generic AI branding. Be blunt and short.\n\n" + rules("taste"),
       content: `${ctxText}\n\nDirections:\n${dirs.map((d, i) => `${String.fromCharCode(65 + i)} (index ${i}): ${JSON.stringify(d)}`).join("\n\n")}`,
-      schema: S.obj({ winner: S.num("index 0-2"), reason: S.str("one line") }),
+      schema: S.obj({ winner: S.num("index 0-2"), reason: S.str("one line, under 90 characters") }),
     });
     const w = Math.max(0, Math.min(2, Math.round(pick.winner)));
     brief = dirs[w];
@@ -331,8 +347,15 @@ async function colour(c: Ctx, company: CompanyCard, brief: Brief): Promise<Palet
   const fixed: string[] = [];
   const inkHex = ensureContrast(ink.hex, paper.hex, 12);
   if (inkHex !== ink.hex.toUpperCase()) fixed.push(`ink → ${inkHex}`);
-  let accHex = ensureContrast(accent.hex, paper.hex, 4.5);
-  if (accHex !== accent.hex.toUpperCase()) fixed.push(`accent darkened to ${accHex} for 4.5:1`);
+  // WCAG: the accent is a graphic/fill colour. It needs 3:1 against paper as a shape, or
+  // 4.5:1 with ink text set on it (highlighter-style accents). Only darken if it fails both.
+  let accHex = accent.hex.toUpperCase();
+  const asShape = contrast(accHex, paper.hex) >= 3;
+  const asFill = contrast(inkHex, accHex) >= 4.5;
+  if (!asShape && !asFill) {
+    accHex = ensureContrast(accent.hex, paper.hex, 3);
+    fixed.push(`accent adjusted to ${accHex} for 3:1`);
+  } else if (!asShape) fixed.push(`accent is a fill: ink on it ${contrast(inkHex, accHex)}:1, never as text on paper`);
   const clash = avoid.find((h) => distance(h, accHex) < 22);
   if (clash) fixed.push(`accent is close to a competitor (${clash})`);
   const colours: PaletteColour[] = [
@@ -453,8 +476,16 @@ async function marks(c: Ctx, company: CompanyCard, brief: Brief, palette: Palett
   while (round < 2 && !chosen) {
     round++;
     const n = round === 1 ? 3 : 2;
+    // drafting placeholders: the construction grid goes down first
+    const base = all.length;
+    for (let j = 0; j < n; j++) {
+      const r = slot("marks", base + j);
+      await c.go("mark", r, 250);
+      await c.place("mark", "marks", `m${base + j + 1}`, "mark", r, { drafting: true, gridSvg: gridFor(brief.markSystem.grid), name: "drafting", system: "" });
+    }
     const res = await ask<{ candidates: Omit<MarkCandidate, "id">[] }>(c.env, {
       effort: "high",
+      onThought: (l) => c.say("mark", l),
       system: sys,
       content:
         ctxText +
@@ -465,7 +496,7 @@ async function marks(c: Ctx, company: CompanyCard, brief: Brief, palette: Palett
     });
     const batch: MarkCandidate[] = [];
     for (const raw of res.candidates.slice(0, n)) {
-      const i = all.length + batch.length;
+      const i = base + batch.length;
       const m: MarkCandidate = {
         ...raw,
         id: `m${i + 1}`,
@@ -474,6 +505,7 @@ async function marks(c: Ctx, company: CompanyCard, brief: Brief, palette: Palett
         gridSvg: sanitizeSvg(raw.gridSvg),
       };
       if (!m.svg) continue;
+      m.id = `m${base + batch.length + 1}`;
       batch.push(m);
       const r = slot("marks", i);
       await c.go("mark", r, 300);
@@ -481,6 +513,7 @@ async function marks(c: Ctx, company: CompanyCard, brief: Brief, palette: Palett
       await c.place("mark", "marks", m.id, "mark", r, m);
       await sleep(1800); // let it draw
     }
+    for (let j = batch.length; j < n; j++) await c.update("mark", `m${base + j + 1}`, { drafting: false, name: "no output", system: "" });
     all = all.concat(batch);
     c.state.marks = all;
     await c.save();
@@ -497,6 +530,7 @@ async function marks(c: Ctx, company: CompanyCard, brief: Brief, palette: Palett
     });
     const v = await ask<{ verdicts: { id: string; ok: boolean; reason: string; score: number }[] }>(c.env, {
       effort: "high",
+      onThought: (l) => c.say("critic", l),
       system: [
         "You are the studio's critic. You look at rendered logo candidates and kill the weak ones. You are hard to please: most AI-made logos are generic, and you say so.",
         "Kill a candidate if: it is not distinct at 16px; it fails in one colour; it is a cliché or reads as an existing famous logo; it is generic (a plain cube, hexagon, circle or letter in a shape with no idea); anything is clipped, misaligned or uneven; it ignores the brief.",
@@ -579,15 +613,38 @@ async function photograph(c: Ctx, company: CompanyCard, brief: Brief, palette: P
   for (let i = 0; i < prompts.length; i++) {
     const r = slot("photos", i);
     await c.go("photo", r, 150);
-    await c.place("photo", "photos", `p${i}`, "photo", r, { developing: true, prompt: prompts[i] });
+    await c.place("photo", "photos", `p${i}`, "photo", r, { developing: true, prompt: out.prompts[i].subject });
   }
   await c.say("photo", "4 frames on fal in parallel");
-  const imgs = await generateImages(prompts, { key: c.env.FAL_KEY, aspect: "4:3" });
+  let imgs = await generateImages(prompts, { key: c.env.FAL_KEY, aspect: "4:3" });
+  // critic looks at the contact sheet: drop frames with legible text, fake logos or plastic CGI
+  const fetched = await Promise.all(imgs.map(async (im) => ({ im, bytes: new Uint8Array(await (await fetch(im.url)).arrayBuffer()) })));
+  await c.go("critic", slot("photos", 0), 300);
+  await c.say("critic", "Contact sheet: any text, numbers, logos or plastic CGI?");
+  const thumbs = fetched.map((f) => encodePng(resize(decode(f.bytes), 512)));
+  let keep = fetched.map(() => true);
+  try {
+    const pv = await ask<{ frames: { index: number; ok: boolean; reason: string }[] }>(c.env, {
+      effort: "low",
+      system: "You are the studio's critic checking generated photographs. Reject a frame if it contains any legible or pseudo text, numbers, handwriting, signage, logos or watermarks, if it looks like plastic CGI or stock, or if it is mediocre. Reasons: one short line.\n\n" + rules("craft"),
+      content: [{ type: "text", text: `Brief photo direction: ${brief.photoDirection}. ${thumbs.length} frames, index 0..${thumbs.length - 1}.` }, ...thumbs.flatMap((t, i) => [{ type: "text" as const, text: `frame ${i}:` }, imageBlock(t)])],
+      schema: S.obj({ frames: S.arr(S.obj({ index: S.num(), ok: S.bool(), reason: S.str() })) }),
+    });
+    keep = fetched.map((_, i) => pv.frames.find((f) => f.index === i)?.ok ?? true);
+    if (!keep.some(Boolean)) keep = fetched.map(() => true); // never ship an empty series; say so below
+    for (const f of pv.frames.filter((f) => !f.ok)) {
+      const id = `p${prompts.indexOf(fetched[f.index]?.im.prompt)}`;
+      await c.update("photo", id, { developing: false, src: fetched[f.index]?.im.url, label: "rejected" });
+      await c.emit({ type: "verdict", agent: "critic", card: id, ok: false, reason: f.reason });
+    }
+  } catch {}
+  const kept = fetched.filter((_, i) => keep[i]);
+  imgs = kept.map((k) => k.im);
+  const bytesOf = new Map(kept.map((k) => [k.im.url, k.bytes]));
   const done: { id: string; treated: string; dither: string; treatedBytes: Uint8Array; ditherBytes: Uint8Array; ascii?: string[] }[] = [];
   for (let i = 0; i < imgs.length; i++) {
     const im = imgs[i];
-    const bytes = new Uint8Array(await (await fetch(im.url)).arrayBuffer());
-    const raw = resize(decode(bytes), 1400);
+    const raw = resize(decode(bytesOf.get(im.url)!), 1400);
     const dev = develop(raw, pal, { seed: i + 1 });
     const id = `p${prompts.indexOf(im.prompt)}`;
     const treated = await c.put(`photos/${id}.png`, dev.treated, "image/png");
@@ -605,7 +662,7 @@ async function photograph(c: Ctx, company: CompanyCard, brief: Brief, palette: P
     await c.say("photo", "Floyd–Steinberg dither in ink and paper");
     await c.place("photo", "photos", "dither", "photo", d, { src: done[0].dither, dither: true });
   }
-  for (let i = imgs.length; i < 4; i++) await c.update("photo", `p${i}`, { developing: false, label: "dropped" });
+  for (let i = 0; i < prompts.length; i++) if (!imgs.some((im) => im.prompt === prompts[i])) await c.update("photo", `p${i}`, { developing: false });
   await c.save();
   return done;
 }

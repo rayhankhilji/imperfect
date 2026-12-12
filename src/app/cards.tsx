@@ -247,12 +247,19 @@ function MarkCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
         <Label>{d.name}</Label>
       </div>
       <div className="mx-auto mt-2 h-[236px] w-[236px]">
-        <DrawSvg svg={d.svg} grid={d.gridSvg} />
+        {d.svg ? (
+          <DrawSvg svg={d.svg} grid={d.gridSvg} />
+        ) : (
+          <div className="relative h-full w-full">
+            <div className="svg-fill absolute inset-0 animate-pulse text-[#C9C5BA]" dangerouslySetInnerHTML={{ __html: d.gridSvg || "" }} />
+            {d.drafting && <div className="absolute inset-x-0 bottom-2 text-center font-mono text-[10px] uppercase tracking-[0.08em] text-ink/45">drafting on the grid…</div>}
+          </div>
+        )}
       </div>
       <div className="absolute bottom-0 left-0 right-0 flex items-end justify-between border-t border-hair px-4 py-3">
         <div className="max-w-[190px] font-mono text-[10px] leading-snug text-ink/60">{d.system}</div>
         <div className="flex items-end gap-2">
-          {[16, 32].map((s) => (
+          {d.svg && [16, 32].map((s) => (
             <div key={s} className="svg-fill text-ink" style={{ width: s, height: s }} dangerouslySetInnerHTML={{ __html: d.smallSvg || d.svg }} />
           ))}
         </div>
@@ -364,6 +371,16 @@ function PaletteCard({ card }: { card: Card }) {
 function PhotoCard({ card }: { card: Card }) {
   const d = card.data;
   const src = d.treated || d.src;
+  if (!src)
+    return (
+      <Frame card={card} pad={false} className="!bg-[#E9E7E0]">
+        <div className="grain absolute inset-0 animate-pulse" />
+        <div className="absolute inset-0 flex flex-col justify-end p-4">
+          <Label>prompt · fal</Label>
+          <div className="mt-1 line-clamp-4 font-mono text-[11px] leading-snug text-ink/70">{d.prompt}</div>
+        </div>
+      </Frame>
+    );
   return (
     <Frame card={card} pad={false} className="bg-ink">
       <motion.img
@@ -378,7 +395,7 @@ function PhotoCard({ card }: { card: Card }) {
       />
       {!d.developing && !d.dither && <div className="grain pointer-events-none absolute inset-0" />}
       <div className="absolute bottom-2 left-2 rounded-[3px] bg-paper/90 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.08em] text-ink/70">
-        {d.dither ? "1-bit · Floyd–Steinberg" : d.developing ? "developing…" : d.label || "film · grain · graded"}
+        {d.dither ? "1-bit · Floyd–Steinberg" : d.developing ? "developing…" : d.label === "rejected" ? "raw · rejected" : d.label || "film · grain · graded"}
       </div>
     </Frame>
   );
