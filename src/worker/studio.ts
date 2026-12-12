@@ -488,10 +488,10 @@ function fixDirection(d: Direction): Direction {
     return Math.max(r, g, b) - Math.min(r, g, b);
   };
   const ink = [...d.palette].sort((a, b) => L(a.hex) - L(b.hex))[0];
-  const paper = d.palette.find((x) => x.hex === d.grounds![0] && x !== ink) ?? [...d.palette].sort((a, b) => L(b.hex) - L(a.hex))[0];
+  // paper is what text is set on in the kit: the first ground that ink reads on, else the lightest colour. Colours are never altered.
+  const paper = d.grounds!.map((h) => d.palette.find((x) => x.hex === h && x !== ink)).find((x) => x && contrast(ink.hex, x.hex) >= 4.5) ?? [...d.palette].sort((a, b) => L(b.hex) - L(a.hex))[0];
   const loud = d.palette.filter((x) => x !== ink && x !== paper).sort((a, b) => sat(b.hex) - sat(a.hex));
   for (const x of d.palette) x.role = x === ink ? "ink" : x === paper ? "paper" : x === loud[0] ? "primary" : x === loud[1] ? "accent" : "secondary";
-  if (contrast(ink.hex, paper.hex) < 4.5) ink.hex = ensureContrast(ink.hex, paper.hex, 4.5);
   return d;
 }
 
@@ -1013,25 +1013,32 @@ async function produce(c: Ctx, company: CompanyCard, d: Direction, lg: { svg: st
     await c.place("producer", "kit", `k-${f.path}`, "asset", r, { name: f.path.split("/").pop(), thumb: f.path.endsWith(".svg") || isPng ? url : undefined, w: f.w, h: f.h, bg: f.previewBg });
   };
   try {
-    await produceKit(input as any, (svg: string, o: any) => rasterize(svg, o), (f: any) => {
+    await produceKit(input as any, (svg: string, o: any) => heavy(() => rasterize(svg, o)), (f: any) => {
       chain = chain.then(() => onFile(f)).catch((e) => console.error("asset", f.path, e));
     });
   } catch (e) {
     console.error("kit", e);
   }
   await chain;
-  // compositions + generated images go in the kit too
+  // compositions + generated images go in the kit too, while the zip stays under KV's 25 MB value limit
+  let bytes = zipFiles.reduce((n, f) => n + (typeof f.data === "string" ? f.data.length : f.data.byteLength), 0);
+  const add = (path: string, data: ArrayBuffer) => {
+    if (bytes + data.byteLength > 8_000_000) return; // the rest are linked in links.txt
+    bytes += data.byteLength;
+    zipFiles.push({ path, data: new Uint8Array(data) });
+  };
   for (const cp of c.state.comps) {
     const a = await getAsset(c.env, cp.url.slice(3));
-    if (a) zipFiles.push({ path: `06-compositions/${cp.id}-${cp.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, data: new Uint8Array(a.data) });
+    if (a) add(`06-compositions/${cp.id}-${cp.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`, a.data);
   }
   for (const g of c.state.gens) {
     const a = await getAsset(c.env, g.url.slice(3));
-    if (a) zipFiles.push({ path: `05-imagery/${g.id}-${g.job}.${g.url.endsWith(".jpg") ? "jpg" : "png"}`, data: new Uint8Array(a.data) });
+    if (a) add(`05-imagery/${g.id}-${g.job}.${g.url.endsWith(".jpg") ? "jpg" : "png"}`, a.data);
   }
   zipFiles.push({ path: "direction.json", data: JSON.stringify({ direction: d, comps: c.state.comps.map((x) => ({ id: x.id, name: x.name, spec: x.spec })) }, null, 2) });
   const { buildZip } = await import("./kit/zip");
-  const zip = buildZip(zipFiles, { name: `${company.name} brand kit` });
+  zipFiles.push({ path: "links.txt", data: [...c.state.comps.map((x) => `${x.name}: ${x.url}`), ...c.state.gens.map((g) => `${g.id} ${g.job}: ${g.url}`)].join("\n") + "\n" });
+  const zip = await heavy(() => buildZip(zipFiles, { name: `${company.name} brand kit` }));
   const zipUrl = await c.put("brand-kit.zip", zip, "application/zip");
   c.state.kit.push({ name: "brand-kit.zip", url: zipUrl, group: "tokens" });
   await c.save();
