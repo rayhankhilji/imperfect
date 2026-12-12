@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "imperfect",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "not_found_handling": "single-page-application", "binding": "ASSETS", "run_worker_first": ["/api/*", "/mcp", "/a/*"] },
+  "durable_objects": { "bindings": [{ "name": "RUN", "class_name": "Run" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Run"] }],
+  "r2_buckets": [{ "binding": "ASSETS_BUCKET", "bucket_name": "imperfect-assets" }],
+  "limits": { "cpu_ms": 300000 },
+  "observability": { "enabled": true }
+}
