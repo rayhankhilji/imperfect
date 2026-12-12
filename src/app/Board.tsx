@@ -40,6 +40,13 @@ export function Board({ view, follow, setFollow }: { view: View; follow: boolean
     frame(r, 0.85);
   }, [view.focus?.at, follow, frame]);
 
+  // when the run finishes, pull back to show the whole board, then settle on the kit
+  useEffect(() => {
+    if (view.status !== "done" || !follow) return;
+    const all = { x: -60, y: 60, w: BOARD.w + 120, h: 1200 };
+    frame(all, 1);
+  }, [view.status]);
+
   // initial: overview
   useEffect(() => {
     if (view.cards.length === 0) frame({ x: -80, y: 0, w: 2200, h: 1100 }, 0.7);

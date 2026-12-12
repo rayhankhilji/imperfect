@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AGENTS, type AgentId, type RunEvent } from "../shared/types";
 import { Board } from "./Board";
 import { fakeScript } from "./fake";
@@ -89,11 +89,53 @@ function Home() {
           {err && <div className="mt-4 font-mono text-[12px] text-[#D7261E]">{err}</div>}
         </form>
       </main>
+      <Gallery />
       <footer className="flex items-center justify-between border-t border-hair px-6 py-4 font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink/45">
         <span>Claude · fal · Firecrawl · Cloudflare</span>
         <span>MCP: /mcp</span>
       </footer>
     </div>
+  );
+}
+
+interface RunSummary {
+  runId: string;
+  name: string;
+  link: string;
+  identity?: string;
+  direction?: string;
+  at: number;
+}
+
+function Gallery() {
+  const [runs, setRuns] = useState<RunSummary[]>([]);
+  useEffect(() => {
+    fetch("/api/runs")
+      .then((r) => (r.ok ? (r.json() as Promise<RunSummary[]>) : []))
+      .then(setRuns)
+      .catch(() => {});
+  }, []);
+  if (!runs.length) return null;
+  return (
+    <section className="mx-auto w-full max-w-[1280px] px-6 pb-20">
+      <div className="mb-4 flex items-baseline justify-between border-b border-ink/80 pb-3">
+        <span className="font-display text-[22px] font-medium tracking-[-0.02em]">Made by the team</span>
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-ink/50">{runs.length} brands · every one replayable</span>
+      </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {runs.map((r) => (
+          <a key={r.runId} href={`/r/${r.runId}?replay=1&speed=4`} className="group block">
+            <div className="aspect-[3/2] overflow-hidden rounded-[6px] border border-hair bg-paper-2">
+              {r.identity && <img src={r.identity} alt={`${r.name} identity sheet`} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.02]" />}
+            </div>
+            <div className="mt-2 flex items-baseline justify-between">
+              <span className="text-[15px] font-medium">{r.name}</span>
+              <span className="font-mono text-[10.5px] text-ink/50">{r.direction}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -138,6 +180,11 @@ function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
           <button onClick={() => setFollow(true)} className="rounded-full border border-ink px-3 py-1 font-mono text-[11px]">
             Follow
           </button>
+        )}
+        {done && runId && !replay && (
+          <a href={`/r/${runId}?replay=1&speed=4`} className="rounded-full border border-hair px-3 py-1 font-mono text-[11px] text-ink/70 hover:text-ink">
+            Replay 4×
+          </a>
         )}
         {done && zip && (
           <motion.a initial={{ opacity: 0 }} animate={{ opacity: 1 }} href={zip} className="rounded-full bg-ink px-4 py-1.5 text-[13px] font-medium text-paper">
