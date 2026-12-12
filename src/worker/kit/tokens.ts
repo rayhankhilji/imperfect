@@ -9,7 +9,7 @@ export const SPACE = [0, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192];
 export const TEXT_SIZES: [string, number][] = [["xs", 12], ["sm", 14], ["base", 16], ["lg", 20], ["xl", 24], ["2xl", 32], ["3xl", 40], ["4xl", 56], ["5xl", 80], ["6xl", 112]];
 export const RADII: [string, number][] = [["sm", 12], ["md", 24], ["lg", 40]];
 
-const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const slug = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export function tokensJson(k: KitInput): string {
   const p = k.palette;

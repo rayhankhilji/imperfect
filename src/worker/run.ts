@@ -83,7 +83,17 @@ export class Run extends DurableObject<Env> {
       let reply = "Sent to your agent.";
       if (until <= Date.now()) {
         const st = (await this.ctx.storage.get<any>("state")) ?? {};
-        const ctxLine = [st?.company?.name && `Company: ${String(st.company.name).slice(0, 120)}`, st?.brief && `Brief: ${String(st.brief).slice(0, 600)}`].filter(Boolean).join("\n");
+        // what is actually on the canvas, so the Director talks about the real work, not imagined work
+        const d = st?.direction;
+        const ctxLine = [
+          st?.company?.name && `Company: ${String(st.company.name).slice(0, 120)}: ${String(st.company.oneLiner ?? "").slice(0, 200)}`,
+          st?.brief && `Brief: ${String(typeof st.brief === "string" ? st.brief : JSON.stringify(st.brief)).slice(0, 600)}`,
+          d && `Chosen direction: ${d.name}: ${String(d.idea ?? "").slice(0, 300)} Look: ${d.imagery?.look ?? ""}. Palette: ${(d.palette ?? []).map((p: any) => `${p.name} ${p.hex}`).join(", ")}`,
+          st?.ledger?.length && `Your notes to the team: ${st.ledger.slice(0, 8).join(" / ").slice(0, 900)}`,
+          st?.gens?.length && `The images made (these exist; talk only about these):\n${st.gens.map((g: any) => `${g.id} (${g.job}): ${String(g.prompt ?? "").slice(0, 220)}`).join("\n")}`,
+          st?.comps?.length && `The finished pieces: ${st.comps.map((c: any) => `${c.id} ${c.name}`).join(", ")}`,
+          st?.stage && `Run stage: ${st.stage}`,
+        ].filter(Boolean).join("\n");
         const prior = this.all().filter((e: any) => e.type === "chat").slice(-12).map((e: any) => ({ role: e.from === "user" ? "user" : "assistant", content: String(e.text).slice(0, 2000) })) as any[];
         try {
           const out = await director(this.env, { messages: prior, brief: ctxLine });
