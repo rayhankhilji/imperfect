@@ -817,7 +817,18 @@ async function images(c: Ctx, company: CompanyCard, d: Direction): Promise<GenIm
     const url = await c.put(`gen/${id}-${Date.now() % 100000}.${ext}`, g.bytes, ext === "jpg" ? "image/jpeg" : "image/png");
     return { id, job, model: g.model, prompt, url, w: g.w, h: g.h } as GenImage;
   };
-  const make = async (k: number, a: Ask, text = words(a)): Promise<GenImage | null> => {
+  // the hero goes to FLUX.2 dev as a structured prompt: it reads JSON fields and exact hex colours
+  const heroJson = (a: Ask) =>
+    JSON.stringify({
+      scene: `${a.setting}`,
+      subjects: [{ description: a.subject, details: a.details }],
+      style: `${a.kind}; ${look?.name ?? ""}; ${a.style}`,
+      color_palette: [d.hero, ...d.palette.map((p) => p.hex).filter((h) => h !== d.hero)].slice(0, 4),
+      mood: d.register ?? d.idea,
+      composition: `${a.layer}; generous calm space for a logo`,
+      negative: "no text, no letters, no logos, no watermark, no product shots, no glossy 3D render",
+    });
+  const make = async (k: number, a: Ask, text = k === 0 ? heroJson(a) : words(a)): Promise<GenImage | null> => {
     const id = `g${k + 1}`;
     try {
       const anchored = k > 0 && anchor;

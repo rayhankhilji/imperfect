@@ -26,9 +26,29 @@ function pngSize(b: Uint8Array): { w: number; h: number } | null {
   return null;
 }
 
+/** FLUX on our own Modal endpoint (modal/images.py). Text-to-image only; null if not configured or it fails. */
+async function viaModal(env: Env, prompt: string, aspect: Aspect): Promise<GenResult | null> {
+  if (!env.MODAL_IMAGE_URL || !env.MODAL_IMAGE_KEY) return null;
+  try {
+    const { width, height } = PX[aspect];
+    const r = await fetch(env.MODAL_IMAGE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key: env.MODAL_IMAGE_KEY, prompt, width, height }), signal: AbortSignal.timeout(240_000) });
+    if (!r.ok) throw new Error(`modal ${r.status}`);
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    const sz = pngSize(bytes);
+    return { url: "", bytes, model: "modal/flux", w: sz?.w ?? width, h: sz?.h ?? height };
+  } catch (e) {
+    console.warn(`[gen] modal failed: ${String((e as Error).message ?? e)}`);
+    return null;
+  }
+}
+
 async function one(env: Env, job: Job, prompt: string, aspect: Aspect, refs?: string[]): Promise<GenResult | null> {
   const hasRefs = !!refs?.length;
   const errs: string[] = [];
+  if (job !== "symbol" && job !== "icon") {
+    const m = await viaModal(env, prompt, aspect);
+    if (m) return m;
+  }
   for (const route of ROUTES[job]) {
     const endpoint = endpointFor(route, hasRefs);
     try {

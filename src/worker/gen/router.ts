@@ -54,8 +54,16 @@ const flux = (): Route => ({
     withRefs({ prompt, image_size: PX[aspect], output_format: "png", safety_tolerance: "3", enable_safety_checker: true }, refs),
 });
 
+// FLUX.2 dev: the stylised hero art. Takes a structured JSON prompt with exact hex colours.
+const flux2dev = (): Route => ({
+  endpoint: "fal-ai/flux-2",
+  timeoutMs: 120_000,
+  build: (prompt, aspect, refs) =>
+    withRefs({ prompt, image_size: PX[aspect], num_inference_steps: 36, guidance_scale: 3, output_format: "png", enable_safety_checker: true }, refs),
+});
+
 export const ROUTES: Record<Job, Route[]> = {
-  hero: [nano("2K"), gpt("high"), seedream()],
+  hero: [flux2dev(), nano("2K"), gpt("high"), seedream()],
   texture: [nano("1K"), gpt("medium"), seedream()],
   abstract: [nano("1K"), gpt("medium"), seedream()],
   lifestyle: [nano("1K"), flux(), gpt("medium")],

@@ -4,6 +4,9 @@ export interface Env {
   ASSETS: Fetcher;
   ANTHROPIC_API_KEY: string;
   FAL_KEY: string;
+  MODAL_IMAGE_URL?: string; // Modal FLUX endpoint (modal/images.py); used before fal when set
+  MODAL_IMAGE_KEY?: string;
+  MODAL_TOKEN_ID?: string;
   FIRECRAWL_API_KEY?: string;
   DELIGHTFUL_KEY?: string;
   DELIGHTFUL_MCP_URL?: string; // default https://delightful.click/mcp
