@@ -78,7 +78,7 @@ export function Landing() {
         <div className="relative mx-auto max-w-[1100px] px-6 pb-14 pt-20 text-center">
           <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[.04] py-1 pl-1.5 pr-3 text-[12px] text-white/70">
             <span className="flex items-center gap-1 rounded-full bg-[#E8441C] px-2 py-0.5 text-[10.5px] font-semibold text-white">NEW</span>
-            Ten agents, one canvas, a whole brand system
+            Brand identities for startups, made by agents you can watch
           </motion.div>
           <motion.h1 initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="mt-7 font-display text-[clamp(52px,9.2vw,116px)] font-medium leading-[0.96] tracking-[-0.045em]">
             One link.
@@ -86,7 +86,7 @@ export function Landing() {
             <span className="text-white/40">A whole identity.</span>
           </motion.h1>
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mx-auto mt-7 max-w-[640px] text-[19px] leading-[1.45] text-white/60">
-            Paste your site or repo. A studio of AI designers researches your world, proposes directions, draws the logo, generates imagery and composes a full kit while you watch their cursors move.
+            Paste your startup's site or repo. A studio of AI designers researches your market, proposes three directions, draws the logo, makes the imagery and composes a full brand board and kit while you watch their cursors move. Then your coding agent pulls it into your repo.
           </motion.p>
 
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }} className="mx-auto mt-10 max-w-[760px] text-left">
@@ -164,6 +164,8 @@ export function Landing() {
         </div>
       </section>
 
+      <ConnectAgent />
+
       <Gallery />
 
       <footer className="border-t border-white/10">
@@ -240,6 +242,40 @@ function Gallery() {
             </div>
           </a>
         ))}
+      </div>
+    </section>
+  );
+}
+
+function ConnectAgent() {
+  const [copied, setCopied] = useState("");
+  const origin = typeof location !== "undefined" ? location.origin : "";
+  const rows: [string, string, string][] = [
+    ["Claude Code", `claude mcp add --transport http imperfect ${origin}/mcp`, "Run once in your terminal."],
+    ["Cursor / any MCP client", JSON.stringify({ mcpServers: { imperfect: { url: `${origin}/mcp` } } }), "Paste into .cursor/mcp.json or your client's MCP config."],
+    ["Then ask your agent", "Make a brand for this repo with imperfect, then install it here", "It starts a run, can take over as Director, and writes tokens, logos, fonts and docs/brand/HANDOVER.md into your repo."],
+  ];
+  const copy = (v: string) => { navigator.clipboard?.writeText(v); setCopied(v); setTimeout(() => setCopied(""), 1400); };
+  return (
+    <section id="connect" className="mx-auto max-w-[1280px] px-6 py-24">
+      <div className="grid gap-10 md:grid-cols-[1fr_1.4fr]">
+        <div>
+          <div className="text-[12px] font-medium uppercase tracking-[0.1em] text-white/45">Connect your agent</div>
+          <h2 className="mt-3 font-display text-[44px] font-medium leading-[1] tracking-[-0.035em]">Your coding agent is the Director.</h2>
+          <p className="mt-4 max-w-[420px] text-[15px] leading-[1.55] text-white/55">Add the Imperfect MCP server and your own agent can start a run, answer the team mid-run on your subscription, and port the finished brand straight into your repo.</p>
+        </div>
+        <div className="space-y-3">
+          {rows.map(([t, v, d]) => (
+            <div key={t} className="rounded-[14px] border border-white/10 bg-white/[.03] p-4">
+              <div className="flex items-center justify-between">
+                <div className="text-[13px] font-semibold">{t}</div>
+                <button onClick={() => copy(v)} className="rounded-full border border-white/15 px-3 py-1 text-[12px] text-white/80 hover:bg-white/10">{copied === v ? "Copied" : "Copy"}</button>
+              </div>
+              <code className="mt-2 block break-all rounded-[8px] bg-black/40 p-3 font-mono text-[12px] leading-[1.5] text-white/85">{v}</code>
+              <div className="mt-2 text-[12px] text-white/45">{d}</div>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -221,14 +221,14 @@ function McpButton({ runId }: { runId: string }) {
   const msg = `install imperfect run ${runId} into this repo`;
   return (
     <div className="relative">
-      <button onClick={() => setOpen(!open)} className={`flex h-6 items-center gap-1.5 rounded-[5px] px-2 text-[12px] text-txt hover:bg-hover ${open ? "bg-hover" : ""}`}>{I.mcp} Use in your repo</button>
+      <button onClick={() => setOpen(!open)} className={`flex h-6 items-center gap-1.5 rounded-[5px] bg-sel px-2.5 text-[12px] font-medium text-white hover:brightness-110 ${open ? "brightness-110" : ""}`}>{I.mcp} Connect your agent</button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div className="absolute right-0 top-8 z-50 w-[440px] rounded-[10px] border border-line bg-panel p-3.5 shadow-[0_12px_40px_rgba(0,0,0,.5)]">
-            <div className="text-[12px] font-semibold">Use this brand in your repo</div>
-            <div className="mt-0.5 text-[11px] text-dim">Add the MCP server once, then ask your coding agent.</div>
-            {[["1 · Add the server", cmd], ["2 · Ask your agent", msg]].map(([l, v]) => (
+            <div className="text-[12px] font-semibold">Connect your coding agent</div>
+            <div className="mt-0.5 text-[11px] text-dim">Add the MCP server once. Your agent can direct this run, then port the brand into your repo.</div>
+            {[["1 · Add the server (Claude Code)", cmd], ["Cursor / other clients: mcp.json", JSON.stringify({ mcpServers: { imperfect: { url: `${location.origin}/mcp` } } })], ["2 · Let it direct this run", `take director on imperfect run ${runId}`], ["3 · Port it into your repo", msg]].map(([l, v]) => (
               <div key={l} className="mt-3">
                 <div className="text-[10px] font-medium uppercase tracking-[0.07em] text-dimmer">{l}</div>
                 <div className="mt-1 flex items-start gap-2 rounded-[6px] border border-line bg-canvas p-2.5">
