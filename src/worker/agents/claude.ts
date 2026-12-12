@@ -24,6 +24,20 @@ function client(env: Env) {
 
 /** One structured Claude call. Returns parsed JSON matching the schema. */
 export async function ask<T>(env: Env, o: AskOpts): Promise<T> {
+  try {
+    return await askOnce<T>(env, o);
+  } catch (e) {
+    // one bad picture (a broken screenshot or reference) must not kill the step: retry once without images
+    const msg = String((e as Error)?.message ?? e);
+    if (!/process image|media_processing|image/i.test(msg) || !Array.isArray(o.content)) throw e;
+    const content = (o.content as any[]).filter((b) => b?.type !== "image");
+    if (content.length === (o.content as any[]).length) throw e;
+    console.warn("[claude] retrying without images:", msg.slice(0, 120));
+    return askOnce<T>(env, { ...o, content });
+  }
+}
+
+async function askOnce<T>(env: Env, o: AskOpts): Promise<T> {
   const stream = client(env).beta.messages.stream({
     model: MODEL,
     max_tokens: o.maxTokens ?? 32000,
