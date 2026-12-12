@@ -11,7 +11,7 @@ import * as delightful from "./sources/delightful";
 import { sanitizeSvg } from "./render/sanitize";
 import { rasterize } from "./render/raster";
 import { loadFont, textPath, wordmarkSvg, type Font } from "./render/text";
-import { putAsset } from "./store";
+import { indexRun, putAsset } from "./store";
 import { generateImages } from "./photo/fal";
 import { decode, resize, develop, encodePng, ascii as toAscii } from "./photo/treat";
 import { buildPhotoPrompt, DEFAULT_STYLE_SUFFIX } from "./photo/prompts";
@@ -90,6 +90,7 @@ export async function runPipeline(run: Run) {
     c.state.status = "done";
     await c.stage("Done", 100);
     await c.emit({ type: "run", status: "done" });
+    await indexRun(c.env, c.state as any).catch((e) => console.error("index", e));
   } catch (e: any) {
     console.error(e);
     c.state.status = "error";

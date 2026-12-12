@@ -1,5 +1,5 @@
 import type { Env } from "./env";
-import { getAsset } from "./store";
+import { getAsset, indexRun, listRuns } from "./store";
 export { Run } from "./run";
 import { handleMcp } from "./mcp/server";
 
@@ -22,6 +22,20 @@ export default {
       const stub = env.RUN.get(env.RUN.idFromName(runId));
       await stub.fetch("https://run/start", { method: "POST", body: JSON.stringify({ ...body, runId }) });
       return Response.json({ runId, canvasUrl: `${url.origin}/r/${runId}` });
+    }
+
+    if (p === "/api/runs" && req.method === "GET") {
+      return Response.json(await listRuns(env), { headers: { "cache-control": "public, max-age=30" } });
+    }
+
+    // POST /api/runs/:id/index -> add a finished run to the gallery (idempotent)
+    const ix = p.match(/^\/api\/runs\/([\w-]+)\/index$/);
+    if (ix && req.method === "POST") {
+      const st = await env.RUN.get(env.RUN.idFromName(ix[1])).fetch("https://run/state");
+      const s = (await st.json().catch(() => null)) as any;
+      if (!s || s.status !== "done") return Response.json({ ok: false }, { status: 409 });
+      await indexRun(env, s);
+      return Response.json({ ok: true });
     }
 
     // /api/runs/:id/events (SSE), /api/runs/:id/state

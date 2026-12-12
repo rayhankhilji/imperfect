@@ -53,7 +53,7 @@ function VerdictMark({ v, w, h }: { v: Verdict; w: number; h: number }) {
           y1={-10}
           x2={w + 10}
           y2={h + 10}
-          stroke="#D7261E"
+          stroke="#E8441C"
           strokeWidth={1.25}
           initial={{ pathLength: 0 }}
           animate={{ pathLength: 1 }}
@@ -61,7 +61,7 @@ function VerdictMark({ v, w, h }: { v: Verdict; w: number; h: number }) {
         />
       </svg>
       <motion.div
-        className="absolute -bottom-9 left-0 right-0 font-mono text-[11px] leading-snug text-[#D7261E]"
+        className="absolute -bottom-9 left-0 right-0 font-mono text-[11px] leading-snug text-[#E8441C]"
         initial={{ opacity: 0, y: -4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.35 }}
@@ -225,7 +225,7 @@ function BriefCard({ card }: { card: Card }) {
         </div>
         <div>
           <Label>Never</Label>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[#D7261E]">
+          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[#E8441C]">
             {(d.never ?? []).slice(0, 6).map((m: string) => (
               <span key={m} className="line-through decoration-1">
                 {m}
@@ -368,7 +368,7 @@ function PaletteCard({ card }: { card: Card }) {
   );
 }
 
-function PhotoCard({ card }: { card: Card }) {
+function PhotoCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
   const d = card.data;
   const src = d.treated || d.src;
   if (!src)
@@ -382,7 +382,7 @@ function PhotoCard({ card }: { card: Card }) {
       </Frame>
     );
   return (
-    <Frame card={card} pad={false} className="bg-ink">
+    <Frame card={card} pad={false} className="bg-ink" verdict={verdict}>
       <motion.img
         key={src}
         src={src}
@@ -451,7 +451,7 @@ function NoteCard({ card }: { card: Card }) {
   );
 }
 
-function LineupCard({ card }: { card: Card }) {
+function LineupCard({ card, verdict }: { card: Card; verdict?: Verdict }) {
   const d = card.data;
   return (
     <Frame card={card}>
@@ -499,11 +499,11 @@ export function CardView({ card, verdict }: { card: Card; verdict?: Verdict }) {
     case "palette":
       return <PaletteCard card={card} />;
     case "photo":
-      return <PhotoCard card={card} />;
+      return <PhotoCard card={card} verdict={verdict} />;
     case "asset":
       return <AssetCard card={card} />;
     case "lineup":
-      return <LineupCard card={card} />;
+      return <LineupCard card={card} verdict={verdict?.ok ? undefined : verdict} />;
     default:
       return <NoteCard card={card} />;
   }

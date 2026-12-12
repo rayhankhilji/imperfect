@@ -14,14 +14,14 @@ export function App() {
 }
 
 export function Logo({ className = "" }: { className?: string }) {
-  // placeholder until Imperfect brands itself: an open ring and one module
+  // Imperfect's own mark, drawn by its Mark Designer: a square with the dot set off-centre
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg viewBox="0 0 240 240" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="30">
-        <path d="M 120 36 A 84 84 0 1 1 47.25 78" />
-        <rect x="30" y="30" width="44" height="44" fill="currentColor" stroke="none" />
+      <svg viewBox="0 0 240 240" className="h-[18px] w-[18px]">
+        <rect x="36" y="36" width="168" height="168" fill="none" stroke="currentColor" strokeWidth="24" />
+        <circle cx="132" cy="120" r="36" fill="currentColor" />
       </svg>
-      <span className="font-display text-[17px] font-semibold tracking-[-0.02em]">imperfect</span>
+      <span className="font-display text-[18px] font-medium tracking-[-0.02em]">imperfect</span>
     </span>
   );
 }
@@ -86,7 +86,7 @@ function Home() {
               </label>
             ))}
           </div>
-          {err && <div className="mt-4 font-mono text-[12px] text-[#D7261E]">{err}</div>}
+          {err && <div className="mt-4 font-mono text-[12px] text-[#E8441C]">{err}</div>}
         </form>
       </main>
       <Gallery />
@@ -161,7 +161,7 @@ function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
           {view.input?.mode && <span className="rounded-full border border-hair px-2 py-[1px] font-mono text-[10px] uppercase tracking-[0.08em] text-ink/60">{view.input.mode}</span>}
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px]">
-          <span className="text-ink/60">{view.status === "error" ? <span className="text-[#D7261E]">error</span> : view.stage || "waiting"}</span>
+          <span className="text-ink/60">{view.status === "error" ? <span className="text-[#E8441C]">error</span> : view.stage || "waiting"}</span>
           <span className="w-9 text-right tabular-nums">{Math.round(view.pct)}%</span>
         </div>
         {(replay || demo) && (
@@ -192,7 +192,7 @@ function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
           </motion.a>
         )}
         {done && runId && <McpButton runId={runId} />}
-        <div className="absolute bottom-[-1px] left-0 h-[2px] bg-ink transition-[width] duration-700" style={{ width: `${view.pct}%` }} />
+        <div className="absolute bottom-[-1px] left-0 h-[2px] bg-accent transition-[width] duration-700" style={{ width: `${view.pct}%` }} />
       </header>
       <div className="relative min-h-0 flex-1">
         <Board view={view} follow={follow} setFollow={setFollow} />
@@ -201,7 +201,7 @@ function RunPage({ runId, demo }: { runId?: string; demo?: boolean }) {
           <button onClick={() => setShowLog(true)} className="absolute bottom-4 right-4 rounded-full border border-hair bg-paper-2 px-3 py-1 font-mono text-[11px]">Log</button>
         )}
         {view.error && (
-          <div className="absolute left-1/2 top-4 -translate-x-1/2 rounded-[6px] border border-[#D7261E] bg-paper-2 px-4 py-2 font-mono text-[12px] text-[#D7261E]">{view.error}</div>
+          <div className="absolute left-1/2 top-4 -translate-x-1/2 rounded-[6px] border border-[#E8441C] bg-paper-2 px-4 py-2 font-mono text-[12px] text-[#E8441C]">{view.error}</div>
         )}
       </div>
     </div>
@@ -265,7 +265,7 @@ function Log({ events, onClose }: { events: RunEvent[]; onClose: () => void }) {
             {e.type === "stage" ? (
               <span className="text-ink">— {e.stage}</span>
             ) : e.type === "verdict" ? (
-              <span style={{ color: e.ok ? "#141414" : "#D7261E" }}>
+              <span style={{ color: e.ok ? "#141414" : "#E8441C" }}>
                 critic: {e.ok ? "approve" : "kill"} {e.card} · {e.reason}
               </span>
             ) : e.type === "think" ? (

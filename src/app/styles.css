@@ -1,13 +1,22 @@
 @import "tailwindcss";
 
+/* Imperfect's own identity, made by Imperfect (run 14a5c82d): "working drawing" */
+@font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-400.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-500.ttf); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-600.ttf); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Schibsted Grotesk"; src: url(/fonts/schibsted-grotesk-700.ttf); font-weight: 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/fonts/jetbrains-mono-400.ttf); font-weight: 400; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/fonts/jetbrains-mono-500.ttf); font-weight: 500; font-display: swap; }
+
 @theme {
-  --color-ink: #141414;
-  --color-paper: #F2F1EC;
-  --color-paper-2: #F8F7F3;
-  --color-fog: #D9D7CF;
+  --color-ink: #17171A;
+  --color-paper: #F6F4EF;
+  --color-paper-2: #FBFAF7;
+  --color-fog: #C8C4BB;
+  --color-accent: #E8441C;
   --color-hair: rgba(20, 20, 20, 0.14);
-  --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
@@ -16,7 +25,7 @@ body { background: var(--color-paper); color: var(--color-ink); font-family: var
 
 .board-bg {
   background-color: var(--color-paper);
-  background-image: radial-gradient(circle, rgba(20,20,20,.16) 1px, transparent 1.2px);
+  background-image: radial-gradient(circle, rgba(23,23,26,.11) 1px, transparent 1.2px);
 }
 .svg-fill > svg { width: 100%; height: 100%; display: block; }
 .grain {

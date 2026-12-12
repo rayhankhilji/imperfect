@@ -10,3 +10,24 @@ export async function getAsset(env: Env, key: string): Promise<{ data: ArrayBuff
   if (!r.value) return null;
   return { data: r.value, type: r.metadata?.type ?? "application/octet-stream" };
 }
+
+// Gallery index: one small KV entry per finished run, key "index/<runId>".
+export type RunSummary = { runId: string; name: string; link: string; direction: string; identity: string; at: number };
+
+export async function indexRun(env: Env, s: { runId: string; status: string; input: { link: string }; company?: { name: string }; brief?: { direction: string } }) {
+  if (s.status !== "done" || !s.company) return;
+  const e: RunSummary = {
+    runId: s.runId,
+    name: s.company.name,
+    link: s.input.link,
+    direction: s.brief?.direction ?? "",
+    identity: `/a/${s.runId}/kit/07-identity/identity-sheet-2400.png`,
+    at: Date.now(),
+  };
+  await env.KV.put(`index/${s.runId}`, JSON.stringify(e), { metadata: e });
+}
+
+export async function listRuns(env: Env, limit = 30): Promise<RunSummary[]> {
+  const r = await env.KV.list<RunSummary>({ prefix: "index/", limit: 1000 });
+  return r.keys.map((k) => k.metadata!).filter(Boolean).sort((a, b) => b.at - a.at).slice(0, limit);
+}

@@ -171,7 +171,7 @@ export const AGENTS: Record<AgentId, { name: string; colour: string }> = {
   type: { name: "Typographer", colour: "#5C7C3A" },
   colour: { name: "Colourist", colour: "#B8860B" },
   photo: { name: "Photographer", colour: "#0E8C8C" },
-  critic: { name: "Critic", colour: "#D7261E" },
+  critic: { name: "Critic", colour: "#E8441C" },
   truth: { name: "Truth check", colour: "#6B6B6B" },
   producer: { name: "Producer", colour: "#3D3DB8" },
 };
